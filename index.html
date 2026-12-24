@@ -455,6 +455,7 @@
             box-shadow: inset 0 0 8px rgba(255, 255, 255, 0.08);
             animation: spin 4.2s linear infinite;
             animation-play-state: paused;
+            will-change: transform;
         }
 
         .vinyl-player.playing .vinyl-disc {
@@ -681,6 +682,14 @@
         }
 
         @media (max-width: 640px) {
+            .control-btn,
+            .mode-btn,
+            #photo-indicator,
+            .vinyl-player {
+                backdrop-filter: none;
+                -webkit-backdrop-filter: none;
+                background: rgba(8, 12, 22, 0.86);
+            }
             #ui-layer {
                 padding-top: 112px;
             }
@@ -1040,6 +1049,27 @@
         import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
         import { FilesetResolver, HandLandmarker } from '@mediapipe/tasks-vision';
 
+        const IS_COARSE_MOBILE = (window.innerWidth < 768) || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+        let viewW = window.innerWidth;
+        let viewH = Math.max(1, window.innerHeight);
+        let viewAspect = viewW / viewH;
+        let currentDpr = Math.min(window.devicePixelRatio || 1, IS_COARSE_MOBILE ? 1.5 : 1.75);
+
+        function syncViewportMetrics() {
+            viewW = window.innerWidth;
+            viewH = Math.max(1, window.innerHeight);
+            viewAspect = viewW / viewH;
+            currentDpr = Math.min(window.devicePixelRatio || 1, IS_COARSE_MOBILE ? 1.5 : 1.75);
+        }
+
+        function damp(current, target, lambda, dt) {
+            return THREE.MathUtils.lerp(current, target, 1 - Math.exp(-lambda * dt));
+        }
+
+        function dampFactor(lambda, dt) {
+            return 1 - Math.exp(-lambda * dt);
+        }
+
         const CONFIG = {
             colors: {
                 bg: 0x040912,
@@ -1047,10 +1077,10 @@
                 champagneGold: 0xffd97d
             },
             particles: {
-                bodyCount: 6200,
-                garlandCount: 1200,
-                ambientCount: 400,
-                snowCount: 900,
+                bodyCount: IS_COARSE_MOBILE ? 3800 : 6200,
+                garlandCount: IS_COARSE_MOBILE ? 800 : 1200,
+                ambientCount: IS_COARSE_MOBILE ? 250 : 400,
+                snowCount: IS_COARSE_MOBILE ? 420 : 900,
                 treeHeight: 24,
                 treeRadius: 8.4
             },
@@ -1141,11 +1171,11 @@
             themeIndex: 0
         };
 
-        let scene, camera, renderer, composer;
+        let scene, camera, renderer, composer, bloomPass;
         let mainGroup, photoMeshGroup = new THREE.Group(), starGroup, starMat;
         let sparkleTreeSystem, sparkleUniforms;
         let particleBuckets = null, particleSeeds = null;
-        let snowSystem;
+        let snowSystem, snowUniforms;
         let photos = [];
         let clock = new THREE.Clock();
         let handLandmarker, video;
@@ -1162,14 +1192,25 @@
         const fxCanvas = document.getElementById('fx-canvas');
         const fxCtx = fxCanvas.getContext('2d');
         const fxParticles = [];
-        const FX_MAX = 450;
+        const FX_MAX = IS_COARSE_MOBILE ? 220 : 420;
+        let fxDirty = false;
 
         // Gesture smoothing / debounce
         const gestureHistory = [];
-        const GESTURE_WINDOW = 5;
-        const GESTURE_MIN_VOTES = 4;
+        const GESTURE_WINDOW = 4;
+        const GESTURE_MIN_VOTES = 3;
         let lastStableGesture = null;
         let lastNextPhotoTime = 0;
+
+        // AI throttling, animation lifecycle & DOM write caches
+        let isPageHidden = false;
+        let rafId = 0;
+        let lastVideoTime = -1;
+        let lastInferTime = 0;
+        const AI_INTERVAL_MS = IS_COARSE_MOBILE ? 55 : 42;
+        let lastBadgeText = '';
+        let lastDebugText = '';
+        let skeletonDrawn = false;
 
         // Reusable temp math objects
         const _tmpVecA = new THREE.Vector3();
@@ -1196,12 +1237,26 @@
         let isCameraRunning = false;
         let msgTimer = null;
 
+        function setBadgeText(txt) {
+            if (gestureBadge && txt !== lastBadgeText) {
+                lastBadgeText = txt;
+                gestureBadge.innerText = txt;
+            }
+        }
+
+        function setDebugText(txt) {
+            if (debugInfo && txt !== lastDebugText) {
+                lastDebugText = txt;
+                debugInfo.innerText = txt;
+            }
+        }
+
         function resizeFxCanvas() {
-            const dpr = Math.min(window.devicePixelRatio || 1, 2);
-            fxCanvas.width = Math.floor(window.innerWidth * dpr);
-            fxCanvas.height = Math.floor(window.innerHeight * dpr);
-            fxCanvas.style.width = `${window.innerWidth}px`;
-            fxCanvas.style.height = `${window.innerHeight}px`;
+            const dpr = Math.min(window.devicePixelRatio || 1, IS_COARSE_MOBILE ? 1.25 : 1.5);
+            fxCanvas.width = Math.floor(viewW * dpr);
+            fxCanvas.height = Math.floor(viewH * dpr);
+            fxCanvas.style.width = `${viewW}px`;
+            fxCanvas.style.height = `${viewH}px`;
             fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
         }
 
@@ -1217,11 +1272,12 @@
                 fxParticles.shift();
             }
             fxParticles.push(p);
+            fxDirty = true;
         }
 
-        function triggerGiftBurst(cx = window.innerWidth * 0.5, cy = window.innerHeight * 0.5, count = 55) {
+        function triggerGiftBurst(cx = viewW * 0.5, cy = viewH * 0.5, count = 55) {
             const palette = getActiveFxPalette();
-            const isMobile = window.innerWidth < 768;
+            const isMobile = viewW < 768;
             const fxScale = isMobile ? 0.58 : 1.0;
             const sizeScale = isMobile ? 0.72 : 1.0;
             const totalCount = Math.round(count * (isMobile ? 0.62 : 1.0));
@@ -1250,7 +1306,7 @@
         function launchFirework(x, y, count = 46) {
             const palette = getActiveFxPalette();
             const baseColor = palette[Math.floor(Math.random() * palette.length)];
-            const isMobile = window.innerWidth < 768;
+            const isMobile = viewW < 768;
             const fxScale = isMobile ? 0.58 : 1.0;
             const sizeScale = isMobile ? 0.72 : 1.0;
             const totalCount = Math.round(count * (isMobile ? 0.62 : 1.0));
@@ -1275,8 +1331,8 @@
         }
 
         function triggerFireworks(bursts = 3) {
-            const w = window.innerWidth;
-            const h = window.innerHeight;
+            const w = viewW;
+            const h = viewH;
             for (let i = 0; i < bursts; i++) {
                 const delay = i === 0 ? 0 : (i === 1 ? 220 : 220 + (i - 1) * 240);
                 setTimeout(() => {
@@ -1288,10 +1344,15 @@
         }
 
         function updateFxCanvas(dt) {
-            const w = window.innerWidth;
-            const h = window.innerHeight;
+            if (fxParticles.length === 0) {
+                if (fxDirty) {
+                    fxCtx.clearRect(0, 0, viewW, viewH);
+                    fxDirty = false;
+                }
+                return;
+            }
             const step = dt * 60;
-            fxCtx.clearRect(0, 0, w, h);
+            fxCtx.clearRect(0, 0, viewW, viewH);
             fxCtx.save();
             fxCtx.globalCompositeOperation = 'lighter';
 
@@ -1408,7 +1469,7 @@
             if (themeBtn) {
                 themeBtn.innerText = `🎨 Chủ đề: ${theme.name}`;
             }
-            triggerGiftBurst(window.innerWidth * 0.5, window.innerHeight * 0.45, 36);
+            triggerGiftBurst(viewW * 0.5, viewH * 0.45, 36);
         }
 
         function updateModeButtonsUI() {
@@ -1478,23 +1539,20 @@
         }
 
         function updateResponsiveCamera() {
-            const w = window.innerWidth;
-            const h = Math.max(1, window.innerHeight);
-            const aspect = w / h;
             if (camera) {
-                if (aspect >= 1.0) {
+                if (viewAspect >= 1.0) {
                     camera.position.set(0, 2, CONFIG.camera.z);
                 } else {
-                    const z = Math.min(86, Math.max(54, 40 / aspect));
+                    const z = Math.min(86, Math.max(54, 40 / viewAspect));
                     camera.position.set(0, 1.5, z);
                 }
             }
-            const mobileScale = (w < 768) ? 0.72 : 1.0;
+            const mobileScale = (viewW < 768) ? 0.72 : 1.0;
             if (sparkleUniforms && sparkleUniforms.uMobileScale) {
                 sparkleUniforms.uMobileScale.value = mobileScale;
             }
-            if (snowSystem && snowSystem.material) {
-                snowSystem.material.size = (w < 768) ? 0.22 : 0.28;
+            if (snowUniforms && snowUniforms.uSizeScale) {
+                snowUniforms.uSizeScale.value = (viewW < 768) ? 0.78 : 1.0;
             }
         }
 
@@ -1504,12 +1562,12 @@
             scene.background = new THREE.Color(CONFIG.colors.bg);
             scene.fog = new THREE.FogExp2(CONFIG.colors.fog, 0.011);
 
-            camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera = new THREE.PerspectiveCamera(42, viewAspect, 0.1, 1000);
             updateResponsiveCamera();
 
-            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
-            renderer.setSize(window.innerWidth, window.innerHeight);
-            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false, stencil: false, powerPreference: 'high-performance' });
+            renderer.setSize(viewW, viewH);
+            renderer.setPixelRatio(currentDpr);
             renderer.toneMapping = THREE.ReinhardToneMapping;
             renderer.toneMappingExposure = 1.6;
             container.appendChild(renderer.domElement);
@@ -1520,7 +1578,10 @@
 
         function setupEnvironment() {
             const pmremGenerator = new THREE.PMREMGenerator(renderer);
-            scene.environment = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
+            const envScene = new RoomEnvironment();
+            scene.environment = pmremGenerator.fromScene(envScene, 0.04).texture;
+            envScene.dispose();
+            pmremGenerator.dispose();
         }
 
         function setupLights() {
@@ -1548,15 +1609,20 @@
 
         function setupPostProcessing() {
             const renderScene = new RenderPass(scene, camera);
-            const bloomPass = new UnrealBloomPass(
-                new THREE.Vector2(window.innerWidth, window.innerHeight),
+            const bloomW = Math.max(1, Math.floor(viewW * currentDpr * 0.5));
+            const bloomH = Math.max(1, Math.floor(viewH * currentDpr * 0.5));
+            bloomPass = new UnrealBloomPass(
+                new THREE.Vector2(bloomW, bloomH),
                 0.38,
                 0.4,
                 0.78
             );
             composer = new EffectComposer(renderer);
+            composer.setPixelRatio(currentDpr);
+            composer.setSize(viewW, viewH);
             composer.addPass(renderScene);
             composer.addPass(bloomPass);
+            bloomPass.setSize(bloomW, bloomH);
         }
 
         function createSparkleTree() {
@@ -1775,8 +1841,8 @@
                 uTime: { value: 0 },
                 uScatter: { value: 0 },
                 uHeart: { value: 0 },
-                uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) },
-                uMobileScale: { value: window.innerWidth < 768 ? 0.72 : 1.0 }
+                uPixelRatio: { value: currentDpr },
+                uMobileScale: { value: viewW < 768 ? 0.72 : 1.0 }
             };
 
             const material = new THREE.ShaderMaterial({
@@ -1925,62 +1991,66 @@
         }
 
         function createSnow() {
-            const geometry = new THREE.BufferGeometry();
-            const vertices = [];
-            const velocities = [];
-            const canvas = document.createElement('canvas');
-            canvas.width = 32;
-            canvas.height = 32;
-            const ctx = canvas.getContext('2d');
-            const grad = ctx.createRadialGradient(16, 16, 1, 16, 16, 16);
-            grad.addColorStop(0, 'rgba(255,255,255,1)');
-            grad.addColorStop(0.4, 'rgba(255,255,255,0.65)');
-            grad.addColorStop(1, 'rgba(255,255,255,0)');
-            ctx.fillStyle = grad;
-            ctx.fillRect(0, 0, 32, 32);
-            const snowTexture = new THREE.CanvasTexture(canvas);
-
-            for (let i = 0; i < CONFIG.particles.snowCount; i++) {
-                vertices.push(
-                    THREE.MathUtils.randFloatSpread(110),
-                    THREE.MathUtils.randFloatSpread(64),
-                    THREE.MathUtils.randFloatSpread(68)
-                );
-                velocities.push(Math.random() * 0.1 + 0.035, Math.random() * 0.05);
+            const count = CONFIG.particles.snowCount;
+            const positions = new Float32Array(count * 3);
+            const params = new Float32Array(count * 3);
+            for (let i = 0; i < count; i++) {
+                positions[i * 3] = THREE.MathUtils.randFloatSpread(110);
+                positions[i * 3 + 1] = THREE.MathUtils.randFloatSpread(64);
+                positions[i * 3 + 2] = THREE.MathUtils.randFloatSpread(68);
+                params[i * 3] = 2.1 + Math.random() * 5.8;       // fallSpeed
+                params[i * 3 + 1] = 0.6 + Math.random() * 1.4;   // swayAmp
+                params[i * 3 + 2] = Math.random() * Math.PI * 2; // phase
             }
-            geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
-            geometry.setAttribute('userData', new THREE.Float32BufferAttribute(velocities, 2));
 
-            const material = new THREE.PointsMaterial({
-                color: 0xffffff,
-                size: 0.28,
-                map: snowTexture,
+            const geometry = new THREE.BufferGeometry();
+            geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            geometry.setAttribute('aParams', new THREE.BufferAttribute(params, 3));
+
+            snowUniforms = {
+                uTime: { value: 0 },
+                uPixelRatio: { value: currentDpr },
+                uSizeScale: { value: viewW < 768 ? 0.78 : 1.0 }
+            };
+
+            const material = new THREE.ShaderMaterial({
+                uniforms: snowUniforms,
                 transparent: true,
-                opacity: 0.65,
+                depthWrite: false,
                 blending: THREE.AdditiveBlending,
-                depthWrite: false
+                vertexShader: `
+                    uniform float uTime;
+                    uniform float uPixelRatio;
+                    uniform float uSizeScale;
+                    attribute vec3 aParams;
+                    varying float vAlpha;
+
+                    void main() {
+                        vec3 pos = position;
+                        pos.y = mod(pos.y - uTime * aParams.x + 32.0, 64.0) - 32.0;
+                        pos.x += sin(uTime * 0.9 + aParams.z) * aParams.y;
+                        float edgeFade = smoothstep(-32.0, -26.0, pos.y) * (1.0 - smoothstep(26.0, 32.0, pos.y));
+                        vAlpha = 0.65 * edgeFade;
+                        vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
+                        gl_PointSize = clamp(uSizeScale * uPixelRatio * (115.0 / max(1.0, -mvPosition.z)), 1.5, 9.0);
+                        gl_Position = projectionMatrix * mvPosition;
+                    }
+                `,
+                fragmentShader: `
+                    varying float vAlpha;
+
+                    void main() {
+                        vec2 uv = gl_PointCoord - 0.5;
+                        float d2 = dot(uv, uv);
+                        if (d2 > 0.25) discard;
+                        float glow = exp(-d2 * 14.0) * vAlpha;
+                        gl_FragColor = vec4(1.0, 1.0, 1.0, glow);
+                    }
+                `
             });
+
             snowSystem = new THREE.Points(geometry, material);
             scene.add(snowSystem);
-        }
-
-        function updateSnow() {
-            if (!snowSystem) return;
-            const positions = snowSystem.geometry.attributes.position.array;
-            const userData = snowSystem.geometry.attributes.userData.array;
-            const t = clock.elapsedTime;
-            for (let i = 0; i < CONFIG.particles.snowCount; i++) {
-                const fallSpeed = userData[i * 2];
-                const swaySpeed = userData[i * 2 + 1];
-                positions[i * 3 + 1] -= fallSpeed;
-                positions[i * 3] += Math.sin(t * 1.4 + i) * swaySpeed * 0.18;
-                if (positions[i * 3 + 1] < -32) {
-                    positions[i * 3 + 1] = 32;
-                    positions[i * 3] = THREE.MathUtils.randFloatSpread(110);
-                    positions[i * 3 + 2] = THREE.MathUtils.randFloatSpread(68);
-                }
-            }
-            snowSystem.geometry.attributes.position.needsUpdate = true;
         }
 
         function createGiftCoverTexture(giftNumber, aspect = 1) {
@@ -2143,7 +2213,7 @@
 
             const tex = new THREE.CanvasTexture(canvas);
             tex.colorSpace = THREE.SRGBColorSpace;
-            tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+            tex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
             return tex;
         }
 
@@ -2209,6 +2279,8 @@
                 photoPlane,
                 frameMat,
                 videoEl,
+                videoLoaded: false,
+                playPending: false,
                 posTree: new THREE.Vector3(),
                 posRing: new THREE.Vector3(),
                 posHeart: new THREE.Vector3(),
@@ -2252,6 +2324,15 @@
             });
         }
 
+        function ensureVideoReady(photo) {
+            if (!photo || !photo.videoEl || photo.videoLoaded) return;
+            photo.videoLoaded = true;
+            photo.videoEl.preload = 'auto';
+            if (photo.videoEl.readyState < 2) {
+                photo.videoEl.load();
+            }
+        }
+
         function loadPredefinedMedia() {
             const imgLoader = new THREE.TextureLoader();
             CONFIG.preload.media.forEach((item, index) => {
@@ -2265,12 +2346,11 @@
                     vid.setAttribute('playsinline', '');
                     vid.setAttribute('webkit-playsinline', '');
                     vid.setAttribute('muted', '');
-                    vid.preload = 'auto';
+                    vid.preload = 'metadata';
                     vid.crossOrigin = 'anonymous';
                     vid.addEventListener('error', (err) => {
                         console.warn('Không tải được video:', item.src, err);
                     });
-                    vid.load();
 
                     const tex = new THREE.VideoTexture(vid);
                     tex.colorSpace = THREE.SRGBColorSpace;
@@ -2284,7 +2364,7 @@
                         item.src,
                         (texture) => {
                             texture.colorSpace = THREE.SRGBColorSpace;
-                            texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+                            texture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
                             const w = texture.image ? texture.image.width : 1;
                             const h = texture.image ? texture.image.height : 1;
                             addMediaCardToScene(texture, index, w, h, null);
@@ -2320,9 +2400,10 @@
                     STATE.selectedPhotoIndex = bestIdx;
                     updatePhotoIndicator();
                 }
+                ensureVideoReady(photos[STATE.selectedPhotoIndex]);
             }
 
-            const aspect = window.innerWidth / Math.max(1, window.innerHeight);
+            const aspect = viewAspect;
             const focusScale = aspect >= 1.0
                 ? Math.min(3.8, Math.max(2.3, aspect * 2.5))
                 : Math.min(3.1, Math.max(2.15, aspect * 5.6));
@@ -2365,10 +2446,10 @@
                     }
                 }
 
-                // Zero-spoiler 180-degree flip reveal animation + smart video play/pause
+                // Zero-spoiler 180-degree flip reveal animation + lazy video play/pause
                 const isOpening = (STATE.mode === 'FOCUS' && isSelected);
                 const targetReveal = isOpening ? 1.0 : 0.0;
-                p.reveal = THREE.MathUtils.lerp(p.reveal, targetReveal, Math.min(1, 5.2 * dt));
+                p.reveal = damp(p.reveal, targetReveal, 5.2, dt);
                 p.cardPivot.rotation.y = p.reveal * Math.PI;
                 const showPhoto = p.reveal >= 0.5;
                 p.photoPlane.visible = showPhoto;
@@ -2376,10 +2457,20 @@
 
                 if (p.videoEl) {
                     if (isOpening) {
-                        if (p.videoEl.paused) {
-                            p.videoEl.play().catch(() => {});
+                        ensureVideoReady(p);
+                        if (p.reveal > 0.65) {
+                            ensureVideoReady(photos[(i + 1) % photos.length]);
                         }
-                    } else if (!p.videoEl.paused && p.reveal < 0.1) {
+                        if (p.videoEl.paused && !p.playPending) {
+                            p.playPending = true;
+                            const pr = p.videoEl.play();
+                            if (pr && typeof pr.finally === 'function') {
+                                pr.catch(() => {}).finally(() => { p.playPending = false; });
+                            } else {
+                                p.playPending = false;
+                            }
+                        }
+                    } else if (!p.videoEl.paused && p.reveal < 0.08) {
                         p.videoEl.pause();
                     }
                 }
@@ -2389,27 +2480,24 @@
                     p.burstTriggered = false;
                 } else if (STATE.mode === 'FOCUS' && isSelected && p.reveal >= 0.48 && !p.burstTriggered) {
                     p.burstTriggered = true;
-                    triggerGiftBurst(window.innerWidth * 0.5, window.innerHeight * 0.5, 55);
+                    triggerGiftBurst(viewW * 0.5, viewH * 0.5, 55);
                 }
 
-                // Mark gift opened for the 9/9 Secret Ending
+                // Mark gift opened for the 6/6 Secret Ending
                 if (STATE.mode === 'FOCUS' && isSelected && p.reveal >= 0.65) {
                     markGiftOpened(p.orderIndex);
                 }
 
-                p.mesh.position.lerp(targetPos, Math.min(1, lerpSpeed * dt));
+                p.mesh.position.lerp(targetPos, dampFactor(lerpSpeed, dt));
                 _tmpScale.set(targetScale, targetScale, targetScale);
-                p.mesh.scale.lerp(_tmpScale, Math.min(1, 4.5 * dt));
-                p.frameMat.emissiveIntensity = THREE.MathUtils.lerp(
-                    p.frameMat.emissiveIntensity,
-                    targetEmissive,
-                    Math.min(1, 5.0 * dt)
-                );
+                p.mesh.scale.lerp(_tmpScale, dampFactor(4.5, dt));
+                p.frameMat.emissiveIntensity = damp(p.frameMat.emissiveIntensity, targetEmissive, 5.0, dt);
 
                 if (STATE.mode === 'TREE') {
-                    p.mesh.rotation.x = THREE.MathUtils.lerp(p.mesh.rotation.x, 0, Math.min(1, 4 * dt));
-                    p.mesh.rotation.z = THREE.MathUtils.lerp(p.mesh.rotation.z, 0, Math.min(1, 4 * dt));
-                    p.mesh.rotation.y = THREE.MathUtils.lerp(p.mesh.rotation.y, p.treeYaw, Math.min(1, 4 * dt));
+                    const rotF = dampFactor(4.0, dt);
+                    p.mesh.rotation.x = THREE.MathUtils.lerp(p.mesh.rotation.x, 0, rotF);
+                    p.mesh.rotation.z = THREE.MathUtils.lerp(p.mesh.rotation.z, 0, rotF);
+                    p.mesh.rotation.y = THREE.MathUtils.lerp(p.mesh.rotation.y, p.treeYaw, rotF);
                 } else {
                     // Always stay upright and face the viewer clearly (no wild tumbling)
                     p.mesh.lookAt(camera.position);
@@ -2443,8 +2531,8 @@
                 const moveDist = Math.hypot(e.clientX - STATE.touch.startX, e.clientY - STATE.touch.startY);
                 if (moveDist > 10) return;
 
-                mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
-                mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+                mouse.x = (e.clientX / viewW) * 2 - 1;
+                mouse.y = -(e.clientY / viewH) * 2 + 1;
                 raycaster.setFromCamera(mouse, camera);
                 const intersects = raycaster.intersectObjects(photoMeshGroup.children, true);
 
@@ -2498,8 +2586,15 @@
         function drawHandSkeleton(landmarksList, isHeart = false) {
             const w = overlayCanvas.width;
             const h = overlayCanvas.height;
+            if (!landmarksList || !landmarksList.length) {
+                if (skeletonDrawn) {
+                    overlayCtx.clearRect(0, 0, w, h);
+                    skeletonDrawn = false;
+                }
+                return;
+            }
             overlayCtx.clearRect(0, 0, w, h);
-            if (!landmarksList || !landmarksList.length) return;
+            skeletonDrawn = true;
 
             const strokeColor = isHeart ? 'rgba(255, 105, 155, 0.95)' : 'rgba(255, 217, 125, 0.9)';
             const jointColor = isHeart ? '#ff85b3' : '#ffcf56';
@@ -2592,14 +2687,22 @@
 
         function processGestures(result) {
             if (result.landmarks && result.landmarks.length > 0) {
+                const wasDetected = STATE.hand.detected;
                 STATE.hand.detected = true;
                 const lm = result.landmarks[0];
                 const isHeart = detectTwoHandHeart(result.landmarks);
                 drawHandSkeleton(result.landmarks, isHeart || STATE.mode === 'HEART');
 
-                // Mirrored horizontal hand position so moving hand right rotates right
-                STATE.hand.x = (0.5 - lm[9].x) * 2;
-                STATE.hand.y = (lm[9].y - 0.5) * 2;
+                // Mirrored & smoothed horizontal hand position so moving hand right rotates right
+                const rawX = (0.5 - lm[9].x) * 2;
+                const rawY = (lm[9].y - 0.5) * 2;
+                if (!wasDetected) {
+                    STATE.hand.x = rawX;
+                    STATE.hand.y = rawY;
+                } else {
+                    STATE.hand.x += (rawX - STATE.hand.x) * 0.45;
+                    STATE.hand.y += (rawY - STATE.hand.y) * 0.45;
+                }
 
                 const rawGesture = isHeart ? 'HEART' : classifyHandGesture(lm);
                 gestureHistory.push(rawGesture);
@@ -2607,7 +2710,7 @@
                     gestureHistory.shift();
                 }
 
-                // 5-frame majority vote (must appear >= 4 times)
+                // 4-frame majority vote (must appear >= 3 times)
                 const counts = {};
                 let stableGesture = null;
                 for (const g of gestureHistory) {
@@ -2629,18 +2732,18 @@
                             updateModeButtonsUI();
                             updatePhotoIndicator();
                         }
-                        gestureBadge.innerText = GESTURE_LABELS.NEXT_PHOTO;
-                        debugInfo.innerText = `Cử chỉ: ${GESTURE_LABELS.NEXT_PHOTO}`;
+                        setBadgeText(GESTURE_LABELS.NEXT_PHOTO);
+                        setDebugText(`Cử chỉ: ${GESTURE_LABELS.NEXT_PHOTO}`);
                         lastStableGesture = stableGesture;
                     } else if (stableGesture !== lastStableGesture || STATE.mode !== stableGesture) {
                         STATE.mode = stableGesture;
                         lastStableGesture = stableGesture;
                         updateModeButtonsUI();
                         updatePhotoIndicator();
-                        gestureBadge.innerText = GESTURE_LABELS[stableGesture];
-                        debugInfo.innerText = `Cử chỉ: ${GESTURE_LABELS[stableGesture]}`;
+                        setBadgeText(GESTURE_LABELS[stableGesture]);
+                        setDebugText(`Cử chỉ: ${GESTURE_LABELS[stableGesture]}`);
                     } else {
-                        gestureBadge.innerText = GESTURE_LABELS[stableGesture];
+                        setBadgeText(GESTURE_LABELS[stableGesture]);
                     }
                 }
             } else {
@@ -2649,7 +2752,7 @@
                 lastStableGesture = null;
                 drawHandSkeleton(null);
                 if (isCameraRunning) {
-                    gestureBadge.innerText = 'Chưa thấy tay';
+                    setBadgeText('Chưa thấy tay');
                 }
             }
         }
@@ -2657,7 +2760,7 @@
         async function initMediaPipe() {
             if (isCameraRunning) return;
             camBtn.innerText = '⏳ Đang khởi tạo AI...';
-            debugInfo.innerText = 'Đang tải mô hình nhận diện tay...';
+            setDebugText('Đang tải mô hình nhận diện tay...');
             video = document.getElementById('webcam');
             try {
                 const vision = await FilesetResolver.forVisionTasks(
@@ -2679,14 +2782,15 @@
                     });
                 }
                 const constraints = {
-                    video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }
+                    video: IS_COARSE_MOBILE
+                        ? { facingMode: 'user', width: { ideal: 320 }, height: { ideal: 240 }, frameRate: { ideal: 20, max: 24 } }
+                        : { facingMode: 'user', width: { ideal: 480 }, height: { ideal: 360 }, frameRate: { ideal: 24, max: 30 } }
                 };
                 const stream = await navigator.mediaDevices.getUserMedia(constraints);
                 video.srcObject = stream;
-                video.addEventListener('loadeddata', predictWebcam);
                 document.getElementById('webcam-wrapper').style.opacity = 1;
-                debugInfo.innerText = 'Đã bật cử chỉ tay: Giơ tay trước camera';
-                gestureBadge.innerText = 'Đưa tay vào khung';
+                setDebugText('Đã bật cử chỉ tay: Giơ tay trước camera');
+                setBadgeText('Đưa tay vào khung');
                 camBtn.innerText = '✋ Cử chỉ tay: Đang bật';
                 camBtn.classList.add('active');
                 isCameraRunning = true;
@@ -2702,35 +2806,64 @@
                 ) {
                     msg = 'Cần mở qua localhost hoặc HTTPS để dùng Camera!';
                 }
-                debugInfo.innerText = msg;
+                setDebugText(msg);
                 showMsg(msg);
                 camBtn.innerText = '📷 Thử lại Camera';
             }
         }
 
-        let lastVideoTime = -1;
-        function predictWebcam() {
-            if (video && video.readyState >= 2 && video.currentTime !== lastVideoTime) {
-                lastVideoTime = video.currentTime;
-                if (handLandmarker) {
-                    const result = handLandmarker.detectForVideo(video, performance.now());
-                    processGestures(result);
-                }
-            }
-            requestAnimationFrame(predictWebcam);
+        function tickWebcam(now) {
+            if (!isCameraRunning || !handLandmarker || !video || video.readyState < 2) return;
+            if (now - lastInferTime < AI_INTERVAL_MS) return;
+            if (video.currentTime === lastVideoTime) return;
+            lastInferTime = now;
+            lastVideoTime = video.currentTime;
+            const result = handLandmarker.detectForVideo(video, now);
+            processGestures(result);
         }
 
         function setupEvents() {
-            window.addEventListener('resize', () => {
-                camera.aspect = window.innerWidth / window.innerHeight;
+            let resizePending = false;
+            function handleResize() {
+                resizePending = false;
+                syncViewportMetrics();
+                camera.aspect = viewAspect;
                 camera.updateProjectionMatrix();
-                renderer.setSize(window.innerWidth, window.innerHeight);
-                composer.setSize(window.innerWidth, window.innerHeight);
-                if (sparkleUniforms) {
-                    sparkleUniforms.uPixelRatio.value = Math.min(window.devicePixelRatio, 2);
+                renderer.setPixelRatio(currentDpr);
+                renderer.setSize(viewW, viewH);
+                composer.setPixelRatio(currentDpr);
+                composer.setSize(viewW, viewH);
+                if (bloomPass) {
+                    bloomPass.setSize(
+                        Math.max(1, Math.floor(viewW * currentDpr * 0.5)),
+                        Math.max(1, Math.floor(viewH * currentDpr * 0.5))
+                    );
                 }
+                if (sparkleUniforms) sparkleUniforms.uPixelRatio.value = currentDpr;
+                if (snowUniforms) snowUniforms.uPixelRatio.value = currentDpr;
                 updateResponsiveCamera();
                 resizeFxCanvas();
+            }
+            window.addEventListener('resize', () => {
+                if (!resizePending) {
+                    resizePending = true;
+                    requestAnimationFrame(handleResize);
+                }
+            });
+            document.addEventListener('visibilitychange', () => {
+                isPageHidden = document.hidden;
+                if (isPageHidden) {
+                    if (rafId) {
+                        cancelAnimationFrame(rafId);
+                        rafId = 0;
+                    }
+                    for (const p of photos) {
+                        if (p.videoEl && !p.videoEl.paused) p.videoEl.pause();
+                    }
+                } else {
+                    clock.getDelta();
+                    if (!rafId) rafId = requestAnimationFrame(animate);
+                }
             });
             camBtn.addEventListener('click', () => { initMediaPipe(); });
             if (themeBtn) {
@@ -2775,10 +2908,16 @@
             });
         }
 
-        function animate() {
-            requestAnimationFrame(animate);
+        function animate(now = performance.now()) {
+            if (isPageHidden) {
+                rafId = 0;
+                return;
+            }
+            rafId = requestAnimationFrame(animate);
             const dt = Math.min(clock.getDelta(), 0.05);
             const elapsed = clock.elapsedTime;
+
+            tickWebcam(now);
 
             // Trigger fireworks burst when scattering from tree or heart
             if (STATE.mode !== prevMode) {
@@ -2791,19 +2930,22 @@
             // Smooth morph between tree, galaxy scatter, and 3D heart
             const targetScatter = (STATE.mode === 'SCATTER' || STATE.mode === 'FOCUS') ? 1.0 : 0.0;
             const targetHeart = (STATE.mode === 'HEART') ? 1.0 : 0.0;
-            STATE.scatterProgress = THREE.MathUtils.lerp(STATE.scatterProgress, targetScatter, Math.min(1, 2.8 * dt));
-            STATE.heartProgress = THREE.MathUtils.lerp(STATE.heartProgress, targetHeart, Math.min(1, 2.8 * dt));
+            STATE.scatterProgress = damp(STATE.scatterProgress, targetScatter, 2.8, dt);
+            STATE.heartProgress = damp(STATE.heartProgress, targetHeart, 2.8, dt);
 
             if (sparkleUniforms) {
                 sparkleUniforms.uTime.value = elapsed;
                 sparkleUniforms.uScatter.value = STATE.scatterProgress;
                 sparkleUniforms.uHeart.value = STATE.heartProgress;
             }
+            if (snowUniforms) {
+                snowUniforms.uTime.value = elapsed;
+            }
 
             // Smooth star topper scale (shown only in TREE mode)
             if (starGroup) {
                 const starTarget = (STATE.mode === 'TREE') ? 1.0 : 0.0;
-                const s = THREE.MathUtils.lerp(starGroup.scale.x, starTarget, Math.min(1, 4.5 * dt));
+                const s = damp(starGroup.scale.x, starTarget, 4.5, dt);
                 starGroup.scale.setScalar(s);
                 starGroup.rotation.y += 0.6 * dt;
             }
@@ -2812,18 +2954,18 @@
             if (STATE.hand.detected && STATE.mode === 'SCATTER') {
                 const targetRotY = STATE.hand.x * Math.PI * 1.15;
                 const targetRotX = STATE.hand.y * Math.PI * 0.16;
-                STATE.rotation.y += (targetRotY - STATE.rotation.y) * Math.min(1, 3.8 * dt);
-                STATE.rotation.x += (targetRotX - STATE.rotation.x) * Math.min(1, 3.2 * dt);
+                STATE.rotation.y = damp(STATE.rotation.y, targetRotY, 3.8, dt);
+                STATE.rotation.x = damp(STATE.rotation.x, targetRotX, 3.2, dt);
             } else if (!STATE.touch.active) {
                 if (STATE.mode === 'TREE') {
                     STATE.rotation.y += 0.24 * dt;
-                    STATE.rotation.x += (0 - STATE.rotation.x) * Math.min(1, 2.0 * dt);
+                    STATE.rotation.x = damp(STATE.rotation.x, 0, 2.0, dt);
                 } else if (STATE.mode === 'HEART') {
                     STATE.rotation.y += 0.18 * dt;
-                    STATE.rotation.x += (0 - STATE.rotation.x) * Math.min(1, 2.0 * dt);
+                    STATE.rotation.x = damp(STATE.rotation.x, 0, 2.0, dt);
                 } else if (STATE.mode === 'SCATTER') {
                     STATE.rotation.y += 0.08 * dt;
-                    STATE.rotation.x += (0 - STATE.rotation.x) * Math.min(1, 1.5 * dt);
+                    STATE.rotation.x = damp(STATE.rotation.x, 0, 1.5, dt);
                 } else {
                     // Calm very slow drift while inspecting an opened gift
                     STATE.rotation.y += 0.015 * dt;
@@ -2834,7 +2976,6 @@
             mainGroup.rotation.x = STATE.rotation.x;
 
             updatePhotos(dt);
-            updateSnow();
             composer.render();
             updateFxCanvas(dt);
         }

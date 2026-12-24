@@ -407,6 +407,272 @@
             color: #ffffff;
         }
 
+        /* Mini Vinyl Music Player (top-left, Spotify/Vinyl style) */
+        .vinyl-player {
+            position: fixed;
+            top: 22px;
+            left: 20px;
+            z-index: 25;
+            pointer-events: auto;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 7px 14px 7px 8px;
+            background: rgba(8, 12, 22, 0.72);
+            border: 1px solid rgba(212, 175, 55, 0.48);
+            border-radius: 999px;
+            color: #fceea7;
+            cursor: pointer;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            box-shadow: 0 6px 22px rgba(0, 0, 0, 0.45);
+            transition: all 0.3s ease;
+            font-family: 'Be Vietnam Pro', sans-serif;
+            text-align: left;
+            max-width: 245px;
+        }
+
+        .vinyl-player:hover {
+            border-color: #f7d97e;
+            box-shadow: 0 0 18px rgba(212, 175, 55, 0.45);
+            background: rgba(16, 20, 32, 0.85);
+        }
+
+        .vinyl-player.playing {
+            border-color: rgba(247, 217, 126, 0.9);
+            box-shadow: 0 0 20px rgba(212, 175, 55, 0.35);
+        }
+
+        .vinyl-disc {
+            position: relative;
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            background:
+                radial-gradient(circle at center, #0a0c10 0 4px, #f5cb6c 4.5px 10px, #1a1d24 10.5px 12px, #2b2f38 12.5px 13px, #12151b 13.5px 16px, #272b33 16.5px 17px, #0b0d12 17.5px 100%);
+            border: 1px solid rgba(247, 217, 126, 0.55);
+            box-shadow: inset 0 0 8px rgba(255, 255, 255, 0.08);
+            animation: spin 4.2s linear infinite;
+            animation-play-state: paused;
+        }
+
+        .vinyl-player.playing .vinyl-disc {
+            animation-play-state: running;
+        }
+
+        .vinyl-meta {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            line-height: 1.25;
+        }
+
+        .vinyl-title {
+            font-size: 12px;
+            font-weight: 600;
+            color: #fff3c4;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .vinyl-sub {
+            font-size: 10px;
+            color: rgba(252, 238, 167, 0.72);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .vinyl-eq {
+            display: flex;
+            align-items: flex-end;
+            gap: 2px;
+            height: 14px;
+            margin-left: 2px;
+            flex-shrink: 0;
+        }
+
+        .vinyl-eq span {
+            display: block;
+            width: 3px;
+            height: 4px;
+            border-radius: 2px;
+            background: #f5cb6c;
+            opacity: 0.45;
+            transition: opacity 0.25s;
+        }
+
+        .vinyl-player.playing .vinyl-eq span {
+            opacity: 1;
+            animation: eqBounce 0.9s ease-in-out infinite;
+        }
+        .vinyl-player.playing .vinyl-eq span:nth-child(2) { animation-delay: 0.18s; }
+        .vinyl-player.playing .vinyl-eq span:nth-child(3) { animation-delay: 0.36s; }
+
+        @keyframes eqBounce {
+            0%, 100% { height: 4px; }
+            50% { height: 14px; }
+        }
+
+        /* Gift Progress Pill */
+        #gift-progress {
+            min-width: 176px;
+            font-size: 11px;
+            padding: 8px 14px;
+            border-color: rgba(212, 175, 55, 0.35);
+            background: rgba(10, 14, 22, 0.56);
+            cursor: default;
+        }
+
+        #gift-progress.unlocked {
+            cursor: pointer;
+            animation: pulseGlow 2.2s ease-in-out infinite;
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 12px rgba(212, 175, 55, 0.45); }
+            50% { box-shadow: 0 0 24px rgba(255, 222, 128, 0.9); }
+        }
+
+        /* 2D FX Canvas (Magic Finger Trail, Confetti Burst, Fireworks) */
+        #fx-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 15;
+        }
+
+        /* Secret Ending Greeting Card Modal */
+        #secret-card-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 180;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(3, 7, 15, 0.72);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            opacity: 1;
+            transition: opacity 0.45s ease;
+        }
+
+        #secret-card-modal.modal-hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .secret-card {
+            position: relative;
+            width: 88vw;
+            max-width: 460px;
+            padding: 34px 28px 26px;
+            border-radius: 16px;
+            background: linear-gradient(155deg, rgba(105, 16, 34, 0.96) 0%, rgba(46, 8, 18, 0.97) 58%, rgba(16, 8, 14, 0.98) 100%);
+            border: 2px solid #f5cb6c;
+            box-shadow: 0 0 0 6px rgba(245, 203, 108, 0.14), 0 20px 60px rgba(0, 0, 0, 0.8);
+            text-align: center;
+            color: #fff6dc;
+            transform: scale(1);
+            transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+            box-sizing: border-box;
+        }
+
+        #secret-card-modal.modal-hidden .secret-card {
+            transform: scale(0.9) translateY(16px);
+        }
+
+        .secret-card::before {
+            content: '';
+            position: absolute;
+            inset: 10px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 226, 148, 0.42);
+            pointer-events: none;
+        }
+
+        .secret-kicker {
+            font-size: 11px;
+            font-weight: 500;
+            letter-spacing: 1.5px;
+            color: #ffd97d;
+            margin-bottom: 12px;
+        }
+
+        .secret-title {
+            margin: 0 0 16px;
+            font-family: 'Cinzel', 'Be Vietnam Pro', serif;
+            font-size: clamp(24px, 5vw, 32px);
+            font-weight: 700;
+            line-height: 1.25;
+            background: linear-gradient(to bottom, #fffdf4, #f5cb6c);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .secret-body {
+            font-size: 14px;
+            line-height: 1.72;
+            color: rgba(255, 246, 220, 0.92);
+            margin: 0 0 18px;
+        }
+
+        .secret-body p {
+            margin: 0 0 12px;
+        }
+
+        .secret-signoff {
+            font-family: 'Cinzel', 'Be Vietnam Pro', serif;
+            font-size: 13px;
+            letter-spacing: 1px;
+            color: #ffd97d;
+            margin-bottom: 22px;
+        }
+
+        .secret-actions {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .secret-btn {
+            padding: 10px 18px;
+            border-radius: 999px;
+            font-family: 'Be Vietnam Pro', sans-serif;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            border: 1px solid #f5cb6c;
+        }
+
+        .secret-btn.primary {
+            background: linear-gradient(135deg, #ffe399, #d4a038);
+            color: #24090f;
+        }
+
+        .secret-btn.primary:hover {
+            box-shadow: 0 0 18px rgba(255, 220, 128, 0.65);
+            transform: translateY(-1px);
+        }
+
+        .secret-btn.secondary {
+            background: rgba(12, 10, 16, 0.5);
+            color: #fceea7;
+        }
+
+        .secret-btn.secondary:hover {
+            background: rgba(245, 203, 108, 0.2);
+        }
+
         #yt-player-host {
             display: block;
             width: 240px;
@@ -415,11 +681,32 @@
         }
 
         @media (max-width: 640px) {
+            #ui-layer {
+                padding-top: 66px;
+            }
+            .vinyl-player {
+                top: 12px;
+                left: 10px;
+                padding: 5px 10px 5px 6px;
+                max-width: 192px;
+                gap: 7px;
+            }
+            .vinyl-disc {
+                width: 30px;
+                height: 30px;
+            }
+            .vinyl-title {
+                font-size: 11px;
+            }
+            .vinyl-sub {
+                font-size: 9px;
+            }
             .controls-wrapper {
-                top: 84px;
+                top: 114px;
                 right: 12px;
             }
-            .control-btn {
+            .control-btn,
+            #gift-progress {
                 min-width: 150px;
                 padding: 8px 12px;
                 font-size: 11px;
@@ -478,6 +765,18 @@
     <div id="msg-box"></div>
 
     <div id="canvas-container"></div>
+    <canvas id="fx-canvas" aria-hidden="true"></canvas>
+
+    <button type="button" id="music-btn" class="vinyl-player" title="Cần Gì Nói Iu - Wxrdie ft. 2pillz">
+        <div class="vinyl-disc" aria-hidden="true"></div>
+        <div class="vinyl-meta">
+            <span class="vinyl-title">Cần Gì Nói Iu</span>
+            <span class="vinyl-sub" id="music-status">Wxrdie ft. 2pillz · Bấm để phát</span>
+        </div>
+        <div class="vinyl-eq" aria-hidden="true">
+            <span></span><span></span><span></span>
+        </div>
+    </button>
 
     <div id="ui-layer">
         <h1>Merry Christmas</h1>
@@ -485,7 +784,8 @@
         <div class="controls-wrapper">
             <div class="btn-group">
                 <button type="button" class="control-btn" id="cam-btn">📷 Bật cử chỉ tay</button>
-                <button type="button" class="control-btn" id="music-btn" title="Cần Gì Nói Iu - Wxrdie ft. 2pillz">🎵 Bật nhạc nền</button>
+                <button type="button" class="control-btn" id="theme-btn">🎨 Chủ đề: Noel Vàng–Đỏ</button>
+                <button type="button" class="control-btn" id="gift-progress" disabled>🎁 Đã mở: 0 / 9 quà</button>
             </div>
             <div class="hint-text">
                 ✊ Nắm tay: Cây thông · 🫶 2 tay tim: Trái tim 3D<br>
@@ -515,6 +815,22 @@
     </div>
     <div id="debug-info">Kéo để xoay • Bấm vào thiệp quà để mở ảnh</div>
 
+    <div id="secret-card-modal" class="modal-hidden" role="dialog" aria-modal="true" aria-labelledby="secret-card-title">
+        <div class="secret-card">
+            <div class="secret-kicker">✨ MÓN QUÀ CUỐI CÙNG · 9/9 KỶ NIỆM ✨</div>
+            <h2 class="secret-title" id="secret-card-title">Chúc Giáng Sinh An Lành</h2>
+            <div class="secret-body">
+                <p>Cảm ơn bạn đã mở trọn vẹn cả 9 hộp quà nhỏ này.</p>
+                <p>Chúc bạn một mùa Giáng Sinh thật ấm áp, an lành, luôn giữ được nụ cười rạng rỡ và đón thật nhiều niềm vui bên những người thương yêu. Mong mọi điều tốt đẹp và dịu dàng nhất sẽ đến với bạn trong năm mới sắp tới nhé!</p>
+            </div>
+            <div class="secret-signoff">Merry Christmas &amp; Happy Holidays 🎄✨</div>
+            <div class="secret-actions">
+                <button type="button" class="secret-btn primary" id="btn-secret-fireworks">🎆 Bắn pháo hoa</button>
+                <button type="button" class="secret-btn secondary" id="btn-secret-close">Đóng thiệp</button>
+            </div>
+        </div>
+    </div>
+
     <div id="yt-mini-player" class="yt-collapsed">
         <div class="yt-mini-header">
             <span>🎵 Cần Gì Nói Iu</span>
@@ -536,6 +852,7 @@
     <script>
         (function setupYouTubeAudio() {
             const musicBtn = document.getElementById('music-btn');
+            const musicStatus = document.getElementById('music-status');
             const miniPlayer = document.getElementById('yt-mini-player');
             const hideBtn = document.getElementById('yt-hide-btn');
             let ytPlayer = null;
@@ -544,6 +861,10 @@
             let userPaused = false;
             let msgTimer = null;
             let watchdogTimer = null;
+
+            function setMusicStatus(text) {
+                if (musicStatus) musicStatus.textContent = text;
+            }
 
             function showLocalMsg(txt) {
                 const box = document.getElementById('msg-box');
@@ -576,11 +897,11 @@
             function updateMusicBtn() {
                 if (!musicBtn) return;
                 if (isPlaying) {
-                    musicBtn.innerText = '🔊 Tắt nhạc nền';
-                    musicBtn.classList.add('active');
+                    musicBtn.classList.add('playing');
+                    setMusicStatus('♪ Đang phát · Wxrdie ft. 2pillz');
                 } else {
-                    musicBtn.innerText = '🎵 Bật nhạc nền';
-                    musicBtn.classList.remove('active');
+                    musicBtn.classList.remove('playing');
+                    setMusicStatus('Wxrdie ft. 2pillz · Bấm để phát');
                 }
             }
 
@@ -626,7 +947,7 @@
                         }
                     } else {
                         userPaused = false;
-                        musicBtn.innerText = '⏳ Đang tải nhạc...';
+                        setMusicStatus('Đang tải nhạc...');
                         playSynchronously();
                     }
                 });
@@ -668,8 +989,8 @@
                                     isPlaying = false;
                                     updateMusicBtn();
                                 }
-                            } else if (event.data === YT.PlayerState.BUFFERING && !userPaused && musicBtn) {
-                                musicBtn.innerText = '⏳ Đang tải nhạc...';
+                            } else if (event.data === YT.PlayerState.BUFFERING && !userPaused) {
+                                setMusicStatus('Đang tải nhạc...');
                             }
                         },
                         onError: (event) => {
@@ -741,6 +1062,48 @@
             }
         };
 
+        const THEMES = [
+            {
+                id: 'classic',
+                name: 'Noel Vàng–Đỏ',
+                bgHex: 0x040912,
+                bodyBg: 'radial-gradient(circle at center, #0c1922 0%, #071019 55%, #03070d 100%)',
+                primary: ['#ffd97d', '#ffebb3', '#f7c948'],
+                white: ['#fff9eb', '#ffffff'],
+                secondary: ['#1f8a4c', '#38b86d'],
+                accent: ['#ff4242', '#ff8c38'],
+                starColor: 0xf5cc6c,
+                starEmissive: 0xd98a18,
+                fxPalette: ['#ffd97d', '#ffebb3', '#ff5c5c', '#ffffff', '#ffae42']
+            },
+            {
+                id: 'frozen',
+                name: 'Băng Tuyết',
+                bgHex: 0x030c18,
+                bodyBg: 'radial-gradient(circle at center, #0c2238 0%, #061424 55%, #020812 100%)',
+                primary: ['#7ce8ff', '#b8f3ff', '#4cc9f0'],
+                white: ['#ffffff', '#e6f7ff'],
+                secondary: ['#1e6091', '#2a9df4'],
+                accent: ['#c7d2fe', '#a5b4fc'],
+                starColor: 0xd8f6ff,
+                starEmissive: 0x38bdf8,
+                fxPalette: ['#7ce8ff', '#ffffff', '#a5b4fc', '#38bdf8', '#e0f2fe']
+            },
+            {
+                id: 'pastel',
+                name: 'Hồng Pastel',
+                bgHex: 0x120612,
+                bodyBg: 'radial-gradient(circle at center, #261028 0%, #16081a 55%, #09030b 100%)',
+                primary: ['#ff9ebb', '#ffb3c6', '#ff7aa2'],
+                white: ['#fff0f5', '#ffffff'],
+                secondary: ['#ffd6a5', '#f7c97e'],
+                accent: ['#ff4d88', '#e0aaff'],
+                starColor: 0xffd6e0,
+                starEmissive: 0xff7aa2,
+                fxPalette: ['#ff9ebb', '#ffd6a5', '#fff0f5', '#ff5c8a', '#e0aaff']
+            }
+        ];
+
         const HAND_CONNECTIONS = [
             [0, 1], [1, 2], [2, 3], [3, 4],
             [0, 5], [5, 6], [6, 7], [7, 8],
@@ -765,18 +1128,34 @@
             rotation: { x: 0, y: 0 },
             touch: { active: false, startX: 0, startY: 0, lastX: 0, lastY: 0 },
             scatterProgress: 0,
-            heartProgress: 0
+            heartProgress: 0,
+            themeIndex: 0
         };
 
         let scene, camera, renderer, composer;
-        let mainGroup, photoMeshGroup = new THREE.Group(), starGroup;
+        let mainGroup, photoMeshGroup = new THREE.Group(), starGroup, starMat;
         let sparkleTreeSystem, sparkleUniforms;
+        let particleBuckets = null, particleSeeds = null;
         let snowSystem;
         let photos = [];
         let clock = new THREE.Clock();
         let handLandmarker, video;
         let raycaster = new THREE.Raycaster();
         let mouse = new THREE.Vector2();
+        let prevMode = 'TREE';
+
+        // Secret ending progress tracking
+        const openedGifts = new Set();
+        let secretUnlocked = false;
+        let secretOpenTimer = null;
+
+        // 2D FX Canvas state (Magic Trail, Gift Confetti, Fireworks)
+        const fxCanvas = document.getElementById('fx-canvas');
+        const fxCtx = fxCanvas.getContext('2d');
+        const fxParticles = [];
+        const FX_MAX = 450;
+        let fingerTrailPos = null;
+        let fingerTrailAlpha = 0;
 
         // Gesture smoothing / debounce
         const gestureHistory = [];
@@ -795,6 +1174,9 @@
         const gestureBadge = document.getElementById('gesture-badge');
         const photoIndicator = document.getElementById('photo-indicator');
         const camBtn = document.getElementById('cam-btn');
+        const themeBtn = document.getElementById('theme-btn');
+        const giftProgressBtn = document.getElementById('gift-progress');
+        const secretModal = document.getElementById('secret-card-modal');
         const overlayCanvas = document.getElementById('webcam-overlay');
         const overlayCtx = overlayCanvas.getContext('2d');
         const modeButtons = {
@@ -806,6 +1188,252 @@
 
         let isCameraRunning = false;
         let msgTimer = null;
+
+        function resizeFxCanvas() {
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            fxCanvas.width = Math.floor(window.innerWidth * dpr);
+            fxCanvas.height = Math.floor(window.innerHeight * dpr);
+            fxCanvas.style.width = `${window.innerWidth}px`;
+            fxCanvas.style.height = `${window.innerHeight}px`;
+            fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        function getActiveFxPalette() {
+            if (STATE.mode === 'HEART') {
+                return ['#ff5c8a', '#ff9ebb', '#ffd97d', '#fff0f5', '#ff2a55'];
+            }
+            return THEMES[STATE.themeIndex].fxPalette;
+        }
+
+        function pushFxParticle(p) {
+            if (fxParticles.length >= FX_MAX) {
+                fxParticles.shift();
+            }
+            fxParticles.push(p);
+        }
+
+        function emitTrailSparks(x, y, count = 2, speed = 1.4) {
+            const palette = getActiveFxPalette();
+            for (let i = 0; i < count; i++) {
+                const ang = Math.random() * Math.PI * 2;
+                const spd = (0.3 + Math.random() * 0.9) * speed;
+                pushFxParticle({
+                    kind: 'spark',
+                    x: x + (Math.random() - 0.5) * 6,
+                    y: y + (Math.random() - 0.5) * 6,
+                    vx: Math.cos(ang) * spd,
+                    vy: Math.sin(ang) * spd - 0.35,
+                    life: 1,
+                    decay: 0.022 + Math.random() * 0.02,
+                    size: 1.8 + Math.random() * 2.8,
+                    color: palette[Math.floor(Math.random() * palette.length)],
+                    gravity: 0.02,
+                    drag: 0.96
+                });
+            }
+        }
+
+        function triggerGiftBurst(cx = window.innerWidth * 0.5, cy = window.innerHeight * 0.5, count = 55) {
+            const palette = getActiveFxPalette();
+            for (let i = 0; i < count; i++) {
+                const ang = Math.random() * Math.PI * 2;
+                const spd = 2.2 + Math.random() * 6.5;
+                const isRibbon = Math.random() < 0.45;
+                pushFxParticle({
+                    kind: isRibbon ? 'ribbon' : 'spark',
+                    x: cx,
+                    y: cy,
+                    vx: Math.cos(ang) * spd,
+                    vy: Math.sin(ang) * spd - 1.5,
+                    life: 1,
+                    decay: 0.012 + Math.random() * 0.012,
+                    size: isRibbon ? (6 + Math.random() * 5) : (2.2 + Math.random() * 3.2),
+                    rot: Math.random() * Math.PI * 2,
+                    vrot: (Math.random() - 0.5) * 0.24,
+                    color: palette[Math.floor(Math.random() * palette.length)],
+                    gravity: isRibbon ? 0.09 : 0.055,
+                    drag: 0.975
+                });
+            }
+        }
+
+        function launchFirework(x, y, count = 46) {
+            const palette = getActiveFxPalette();
+            const baseColor = palette[Math.floor(Math.random() * palette.length)];
+            for (let i = 0; i < count; i++) {
+                const ang = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.14;
+                const spd = 1.6 + Math.random() * 4.8;
+                const color = Math.random() < 0.72 ? baseColor : palette[Math.floor(Math.random() * palette.length)];
+                pushFxParticle({
+                    kind: 'spark',
+                    x,
+                    y,
+                    vx: Math.cos(ang) * spd,
+                    vy: Math.sin(ang) * spd,
+                    life: 1,
+                    decay: 0.013 + Math.random() * 0.011,
+                    size: 2.0 + Math.random() * 2.8,
+                    color,
+                    gravity: 0.065,
+                    drag: 0.965
+                });
+            }
+        }
+
+        function triggerFireworks(bursts = 3) {
+            const w = window.innerWidth;
+            const h = window.innerHeight;
+            for (let i = 0; i < bursts; i++) {
+                const delay = i === 0 ? 0 : (i === 1 ? 220 : 220 + (i - 1) * 240);
+                setTimeout(() => {
+                    const fx = w * (0.18 + Math.random() * 0.64);
+                    const fy = h * (0.16 + Math.random() * 0.30);
+                    launchFirework(fx, fy, 46);
+                }, delay);
+            }
+        }
+
+        function updateFxCanvas(dt) {
+            const w = window.innerWidth;
+            const h = window.innerHeight;
+            const step = dt * 60;
+            fxCtx.clearRect(0, 0, w, h);
+            fxCtx.save();
+            fxCtx.globalCompositeOperation = 'lighter';
+
+            for (let i = fxParticles.length - 1; i >= 0; i--) {
+                const p = fxParticles[i];
+                p.life -= p.decay * step;
+                if (p.life <= 0) {
+                    fxParticles.splice(i, 1);
+                    continue;
+                }
+                const dragPow = Math.pow(p.drag, step);
+                p.vx *= dragPow;
+                p.vy = p.vy * dragPow + p.gravity * step;
+                p.x += p.vx * step;
+                p.y += p.vy * step;
+
+                fxCtx.globalAlpha = Math.max(0, p.life);
+                fxCtx.fillStyle = p.color;
+
+                if (p.kind === 'ribbon') {
+                    p.rot += p.vrot * step;
+                    fxCtx.save();
+                    fxCtx.translate(p.x, p.y);
+                    fxCtx.rotate(p.rot);
+                    fxCtx.fillRect(-p.size * 0.5, -p.size * 0.2, p.size, p.size * 0.4);
+                    fxCtx.restore();
+                } else {
+                    const rad = p.size * (0.45 + 0.55 * p.life);
+                    fxCtx.beginPath();
+                    fxCtx.arc(p.x, p.y, rad, 0, Math.PI * 2);
+                    fxCtx.fill();
+                }
+            }
+
+            // Glowing fingertip cursor dot when tracking hand
+            if (fingerTrailPos && fingerTrailAlpha > 0.02) {
+                const palette = getActiveFxPalette();
+                fxCtx.globalAlpha = fingerTrailAlpha * 0.85;
+                const grad = fxCtx.createRadialGradient(
+                    fingerTrailPos.x, fingerTrailPos.y, 1,
+                    fingerTrailPos.x, fingerTrailPos.y, 18
+                );
+                grad.addColorStop(0, '#ffffff');
+                grad.addColorStop(0.35, palette[0]);
+                grad.addColorStop(1, 'rgba(0,0,0,0)');
+                fxCtx.fillStyle = grad;
+                fxCtx.beginPath();
+                fxCtx.arc(fingerTrailPos.x, fingerTrailPos.y, 18, 0, Math.PI * 2);
+                fxCtx.fill();
+                fingerTrailAlpha = Math.max(0, fingerTrailAlpha - dt * 2.2);
+            }
+
+            fxCtx.restore();
+        }
+
+        function openSecretCard() {
+            if (!secretModal) return;
+            secretModal.classList.remove('modal-hidden');
+            triggerFireworks(5);
+        }
+
+        function closeSecretCard() {
+            if (!secretModal) return;
+            secretModal.classList.add('modal-hidden');
+        }
+
+        function updateGiftProgressUI() {
+            if (!giftProgressBtn) return;
+            const total = CONFIG.preload.images.length;
+            if (secretUnlocked) {
+                giftProgressBtn.innerText = '💌 Mở thiệp Giáng Sinh';
+                giftProgressBtn.classList.add('active', 'unlocked');
+                giftProgressBtn.disabled = false;
+            } else {
+                giftProgressBtn.innerText = `🎁 Đã mở: ${openedGifts.size} / ${total} quà`;
+                giftProgressBtn.classList.remove('active', 'unlocked');
+                giftProgressBtn.disabled = true;
+            }
+        }
+
+        function markGiftOpened(orderIndex) {
+            if (openedGifts.has(orderIndex)) return;
+            openedGifts.add(orderIndex);
+            updateGiftProgressUI();
+            const total = CONFIG.preload.images.length;
+            if (openedGifts.size >= total && !secretUnlocked) {
+                secretUnlocked = true;
+                updateGiftProgressUI();
+                showMsg('🎉 Bạn đã mở đủ 9/9 món quà! Đang mở thiệp Giáng Sinh bí mật...');
+                triggerFireworks(5);
+                clearTimeout(secretOpenTimer);
+                secretOpenTimer = setTimeout(() => {
+                    openSecretCard();
+                }, 1600);
+            }
+        }
+
+        function applyTheme(index) {
+            STATE.themeIndex = (index + THEMES.length) % THEMES.length;
+            const theme = THEMES[STATE.themeIndex];
+
+            if (scene) {
+                scene.background = new THREE.Color(theme.bgHex);
+                if (scene.fog) scene.fog.color.setHex(theme.bgHex);
+            }
+            document.body.style.background = theme.bodyBg;
+
+            if (starMat) {
+                starMat.color.setHex(theme.starColor);
+                starMat.emissive.setHex(theme.starEmissive);
+            }
+
+            if (sparkleTreeSystem && particleBuckets && particleSeeds) {
+                const colorAttr = sparkleTreeSystem.geometry.attributes.aColor;
+                const arr = colorAttr.array;
+                const palettes = [
+                    theme.primary.map(c => new THREE.Color(c)),
+                    theme.white.map(c => new THREE.Color(c)),
+                    theme.secondary.map(c => new THREE.Color(c)),
+                    theme.accent.map(c => new THREE.Color(c))
+                ];
+                for (let i = 0; i < particleBuckets.length; i++) {
+                    const pal = palettes[particleBuckets[i]];
+                    const c = pal[particleSeeds[i] % pal.length];
+                    arr[i * 3] = c.r;
+                    arr[i * 3 + 1] = c.g;
+                    arr[i * 3 + 2] = c.b;
+                }
+                colorAttr.needsUpdate = true;
+            }
+
+            if (themeBtn) {
+                themeBtn.innerText = `🎨 Chủ đề: ${theme.name}`;
+            }
+            triggerGiftBurst(window.innerWidth * 0.5, window.innerHeight * 0.45, 36);
+        }
 
         function updateModeButtonsUI() {
             Object.entries(modeButtons).forEach(([key, btn]) => {
@@ -861,7 +1489,9 @@
             setupPostProcessing();
             setupEvents();
             setupTouchAndClick();
+            resizeFxCanvas();
             updateModeButtonsUI();
+            updateGiftProgressUI();
 
             const loader = document.getElementById('loader');
             loader.style.opacity = 0;
@@ -940,6 +1570,8 @@
             const heartPositions = new Float32Array(total * 3);
             const colors = new Float32Array(total * 3);
             const heartColors = new Float32Array(total * 3);
+            particleBuckets = new Uint8Array(total);
+            particleSeeds = new Uint8Array(total);
             const sizes = new Float32Array(total);
             const phases = new Float32Array(total);
             const speeds = new Float32Array(total);
@@ -1037,11 +1669,15 @@
                 setHeartPoint(idx);
 
                 const roll = Math.random();
-                let c;
-                if (roll < 0.52) c = pick(goldPalette);
-                else if (roll < 0.74) c = pick(whitePalette);
-                else if (roll < 0.89) c = pick(emeraldPalette);
-                else c = pick(accentPalette);
+                let bucket, pal;
+                if (roll < 0.52) { bucket = 0; pal = goldPalette; }
+                else if (roll < 0.74) { bucket = 1; pal = whitePalette; }
+                else if (roll < 0.89) { bucket = 2; pal = emeraldPalette; }
+                else { bucket = 3; pal = accentPalette; }
+                const seed = Math.floor(Math.random() * 6);
+                particleBuckets[idx] = bucket;
+                particleSeeds[idx] = seed;
+                const c = pal[seed % pal.length];
 
                 colors[idx * 3] = c.r;
                 colors[idx * 3 + 1] = c.g;
@@ -1073,7 +1709,13 @@
                 setScatterPoint(idx, 12, 30, 0.55);
                 setHeartPoint(idx);
 
-                const c = Math.random() < 0.65 ? pick(goldPalette) : pick(whitePalette);
+                const isPrimary = Math.random() < 0.65;
+                const gBucket = isPrimary ? 0 : 1;
+                const gPal = isPrimary ? goldPalette : whitePalette;
+                const gSeed = Math.floor(Math.random() * 6);
+                particleBuckets[idx] = gBucket;
+                particleSeeds[idx] = gSeed;
+                const c = gPal[gSeed % gPal.length];
                 colors[idx * 3] = c.r;
                 colors[idx * 3 + 1] = c.g;
                 colors[idx * 3 + 2] = c.b;
@@ -1103,7 +1745,13 @@
                 heartPositions[idx * 3 + 2] = Math.sin(hTheta) * hr;
                 pickHeartColor(idx);
 
-                const c = Math.random() < 0.6 ? pick(goldPalette) : pick(whitePalette);
+                const isAmbPrimary = Math.random() < 0.6;
+                const aBucket = isAmbPrimary ? 0 : 1;
+                const aPal = isAmbPrimary ? goldPalette : whitePalette;
+                const aSeed = Math.floor(Math.random() * 6);
+                particleBuckets[idx] = aBucket;
+                particleSeeds[idx] = aSeed;
+                const c = aPal[aSeed % aPal.length];
                 colors[idx * 3] = c.r;
                 colors[idx * 3 + 1] = c.g;
                 colors[idx * 3 + 2] = c.b;
@@ -1238,7 +1886,7 @@
             });
             starGeo.center();
 
-            const starMat = new THREE.MeshStandardMaterial({
+            starMat = new THREE.MeshStandardMaterial({
                 color: 0xf5cc6c,
                 emissive: 0xd98a18,
                 emissiveIntensity: 0.45,
@@ -1554,7 +2202,8 @@
                 posRing: new THREE.Vector3(),
                 posHeart: new THREE.Vector3(),
                 treeYaw: 0,
-                reveal: 0
+                reveal: 0,
+                burstTriggered: false
             });
 
             photos.sort((a, b) => a.orderIndex - b.orderIndex);
@@ -1678,6 +2327,19 @@
                 p.photoPlane.visible = showPhoto;
                 p.coverBack.visible = !showPhoto;
 
+                // Gift-open confetti / sparkle burst
+                if (p.reveal < 0.25) {
+                    p.burstTriggered = false;
+                } else if (STATE.mode === 'FOCUS' && isSelected && p.reveal >= 0.48 && !p.burstTriggered) {
+                    p.burstTriggered = true;
+                    triggerGiftBurst(window.innerWidth * 0.5, window.innerHeight * 0.5, 55);
+                }
+
+                // Mark gift opened for the 9/9 Secret Ending
+                if (STATE.mode === 'FOCUS' && isSelected && p.reveal >= 0.65) {
+                    markGiftOpened(p.orderIndex);
+                }
+
                 p.mesh.position.lerp(targetPos, Math.min(1, lerpSpeed * dt));
                 _tmpScale.set(targetScale, targetScale, targetScale);
                 p.mesh.scale.lerp(_tmpScale, Math.min(1, 4.5 * dt));
@@ -1716,6 +2378,7 @@
                 STATE.rotation.x = Math.max(-0.45, Math.min(0.45, STATE.rotation.x));
                 STATE.touch.lastX = e.clientX;
                 STATE.touch.lastY = e.clientY;
+                emitTrailSparks(e.clientX, e.clientY, 1, 1.0);
             });
             window.addEventListener('pointerup', () => {
                 STATE.touch.active = false;
@@ -1883,6 +2546,13 @@
                 STATE.hand.x = (0.5 - lm[9].x) * 2;
                 STATE.hand.y = (lm[9].y - 0.5) * 2;
 
+                // Magic stardust trail following mirrored index fingertip
+                const fx = (1 - lm[8].x) * window.innerWidth;
+                const fy = lm[8].y * window.innerHeight;
+                fingerTrailPos = { x: fx, y: fy };
+                fingerTrailAlpha = 1.0;
+                emitTrailSparks(fx, fy, 3, 1.6);
+
                 const rawGesture = isHeart ? 'HEART' : classifyHandGesture(lm);
                 gestureHistory.push(rawGesture);
                 if (gestureHistory.length > GESTURE_WINDOW) {
@@ -2011,11 +2681,31 @@
                 if (sparkleUniforms) {
                     sparkleUniforms.uPixelRatio.value = Math.min(window.devicePixelRatio, 2);
                 }
+                resizeFxCanvas();
             });
             camBtn.addEventListener('click', () => { initMediaPipe(); });
+            if (themeBtn) {
+                themeBtn.addEventListener('click', () => { applyTheme(STATE.themeIndex + 1); });
+            }
+            if (giftProgressBtn) {
+                giftProgressBtn.addEventListener('click', () => {
+                    if (secretUnlocked) openSecretCard();
+                });
+            }
+            const secretCloseBtn = document.getElementById('btn-secret-close');
+            if (secretCloseBtn) secretCloseBtn.addEventListener('click', closeSecretCard);
+            const secretFireworksBtn = document.getElementById('btn-secret-fireworks');
+            if (secretFireworksBtn) secretFireworksBtn.addEventListener('click', () => triggerFireworks(5));
+            if (secretModal) {
+                secretModal.addEventListener('click', (e) => {
+                    if (e.target === secretModal) closeSecretCard();
+                });
+            }
             window.addEventListener('keydown', (e) => {
                 const key = e.key.toLowerCase();
-                if (key === 'h') {
+                if (key === 'escape') {
+                    closeSecretCard();
+                } else if (key === 'h') {
                     const controls = document.querySelector('.controls-wrapper');
                     if (controls) controls.classList.toggle('ui-hidden');
                     const webcam = document.getElementById('webcam-wrapper');
@@ -2024,6 +2714,8 @@
                     if (modeBar) modeBar.classList.toggle('ui-hidden');
                     if (photoIndicator) photoIndicator.classList.toggle('ui-hidden');
                     if (debugInfo) debugInfo.classList.toggle('ui-hidden');
+                    const musicPlayer = document.getElementById('music-btn');
+                    if (musicPlayer) musicPlayer.classList.toggle('ui-hidden');
                     const ytMini = document.getElementById('yt-mini-player');
                     if (ytMini) ytMini.classList.toggle('ui-hidden');
                 } else if (key === 'arrowright') {
@@ -2038,6 +2730,14 @@
             requestAnimationFrame(animate);
             const dt = Math.min(clock.getDelta(), 0.05);
             const elapsed = clock.elapsedTime;
+
+            // Trigger fireworks burst when scattering from tree or heart
+            if (STATE.mode !== prevMode) {
+                if (STATE.mode === 'SCATTER' && (prevMode === 'TREE' || prevMode === 'HEART')) {
+                    triggerFireworks(3);
+                }
+                prevMode = STATE.mode;
+            }
 
             // Smooth morph between tree, galaxy scatter, and 3D heart
             const targetScatter = (STATE.mode === 'SCATTER' || STATE.mode === 'FOCUS') ? 1.0 : 0.0;
@@ -2087,6 +2787,7 @@
             updatePhotos(dt);
             updateSnow();
             composer.render();
+            updateFxCanvas(dt);
         }
 
         init();

@@ -797,7 +797,7 @@
             <div class="btn-group">
                 <button type="button" class="control-btn" id="cam-btn">📷 Bật cử chỉ tay</button>
                 <button type="button" class="control-btn" id="theme-btn">🎨 Chủ đề: Noel Vàng–Đỏ</button>
-                <button type="button" class="control-btn" id="gift-progress" disabled>🎁 Đã mở: 0 / 9 quà</button>
+                <button type="button" class="control-btn" id="gift-progress" disabled>🎁 Đã mở: 0 / 6 quà</button>
             </div>
             <div class="hint-text">
                 ✊ Nắm tay: Cây thông · 🫶 2 tay tim: Trái tim 3D<br>
@@ -825,14 +825,14 @@
         </div>
         <div id="gesture-badge">Chưa thấy tay</div>
     </div>
-    <div id="debug-info">Kéo để xoay • Bấm vào thiệp quà để mở ảnh</div>
+    <div id="debug-info">Kéo để xoay • Bấm vào thiệp quà để mở video</div>
 
     <div id="secret-card-modal" class="modal-hidden" role="dialog" aria-modal="true" aria-labelledby="secret-card-title">
         <div class="secret-card">
-            <div class="secret-kicker">✨ MÓN QUÀ CUỐI CÙNG · 9/9 KỶ NIỆM ✨</div>
+            <div class="secret-kicker">✨ MÓN QUÀ CUỐI CÙNG · 6/6 KỶ NIỆM ✨</div>
             <h2 class="secret-title" id="secret-card-title">Chúc Giáng Sinh An Lành</h2>
             <div class="secret-body">
-                <p>Cảm ơn bạn đã mở trọn vẹn cả 9 hộp quà nhỏ này.</p>
+                <p>Cảm ơn bạn đã mở trọn vẹn cả 6 hộp quà nhỏ này.</p>
                 <p>Chúc bạn một mùa Giáng Sinh thật ấm áp, an lành, luôn giữ được nụ cười rạng rỡ và đón thật nhiều niềm vui bên những người thương yêu. Mong mọi điều tốt đẹp và dịu dàng nhất sẽ đến với bạn trong năm mới sắp tới nhé!</p>
             </div>
             <div class="secret-signoff">Merry Christmas &amp; Happy Holidays 🎄✨</div>
@@ -1060,16 +1060,13 @@
             },
             camera: { z: 50 },
             preload: {
-                images: [
-                    './images/photo-01.jpg',
-                    './images/photo-02.jpg',
-                    './images/photo-03.jpg',
-                    './images/photo-04.jpg',
-                    './images/photo-05.jpg',
-                    './images/photo-06.jpg',
-                    './images/photo-07.jpg',
-                    './images/photo-08.jpg',
-                    './images/photo-09.jpg'
+                media: [
+                    { type: 'video', src: './videos/video-01.mp4', width: 480, height: 480 },
+                    { type: 'video', src: './videos/video-02.mp4', width: 480, height: 854 },
+                    { type: 'video', src: './videos/video-03.mp4', width: 480, height: 854 },
+                    { type: 'video', src: './videos/video-04.mp4', width: 480, height: 854 },
+                    { type: 'video', src: './videos/video-05.mp4', width: 480, height: 854 },
+                    { type: 'video', src: './videos/video-06.mp4', width: 480, height: 854 }
                 ]
             }
         };
@@ -1345,7 +1342,7 @@
 
         function updateGiftProgressUI() {
             if (!giftProgressBtn) return;
-            const total = CONFIG.preload.images.length;
+            const total = CONFIG.preload.media.length;
             if (secretUnlocked) {
                 giftProgressBtn.innerText = '💌 Mở thiệp Giáng Sinh';
                 giftProgressBtn.classList.add('active', 'unlocked');
@@ -1361,11 +1358,11 @@
             if (openedGifts.has(orderIndex)) return;
             openedGifts.add(orderIndex);
             updateGiftProgressUI();
-            const total = CONFIG.preload.images.length;
+            const total = CONFIG.preload.media.length;
             if (openedGifts.size >= total && !secretUnlocked) {
                 secretUnlocked = true;
                 updateGiftProgressUI();
-                showMsg('🎉 Bạn đã mở đủ 9/9 món quà! Đang mở thiệp Giáng Sinh bí mật...');
+                showMsg(`🎉 Bạn đã mở đủ ${total}/${total} món quà! Đang mở thiệp Giáng Sinh bí mật...`);
                 triggerFireworks(5);
                 clearTimeout(secretOpenTimer);
                 secretOpenTimer = setTimeout(() => {
@@ -1465,7 +1462,7 @@
             createSnow();
             updateResponsiveCamera();
             mainGroup.add(photoMeshGroup);
-            loadPredefinedImages();
+            loadPredefinedMedia();
             setupPostProcessing();
             setupEvents();
             setupTouchAndClick();
@@ -1986,7 +1983,7 @@
             snowSystem.geometry.attributes.position.needsUpdate = true;
         }
 
-        function createGiftCoverTexture(giftNumber) {
+        function createGiftCoverTexture(giftNumber, aspect = 1) {
             const palettes = [
                 { top: '#8c1224', bottom: '#450610', accent: '#f7d97e' }, // Deep Crimson
                 { top: '#0f4c35', bottom: '#072419', accent: '#f7d97e' }, // Royal Emerald
@@ -1994,47 +1991,56 @@
             ];
             const pal = palettes[(giftNumber - 1) % palettes.length];
 
+            const clampedAspect = Math.max(0.5, Math.min(2.0, aspect || 1));
+            const cw = 512;
+            const ch = Math.round(cw / clampedAspect);
+            const midX = cw * 0.5;
+            const midY = ch * 0.44;
+            const unit = Math.min(cw, ch);
+
             const canvas = document.createElement('canvas');
-            canvas.width = 512;
-            canvas.height = 512;
+            canvas.width = cw;
+            canvas.height = ch;
             const ctx = canvas.getContext('2d');
 
             // Luxury velvet background gradient
-            const bgGrad = ctx.createLinearGradient(0, 0, 0, 512);
+            const bgGrad = ctx.createLinearGradient(0, 0, 0, ch);
             bgGrad.addColorStop(0, pal.top);
             bgGrad.addColorStop(1, pal.bottom);
             ctx.fillStyle = bgGrad;
-            ctx.fillRect(0, 0, 512, 512);
+            ctx.fillRect(0, 0, cw, ch);
 
             // Subtle radial sheen
-            const sheen = ctx.createRadialGradient(256, 200, 20, 256, 256, 300);
+            const sheen = ctx.createRadialGradient(midX, midY, 20, midX, ch * 0.5, Math.max(cw, ch) * 0.6);
             sheen.addColorStop(0, 'rgba(255, 226, 150, 0.14)');
             sheen.addColorStop(1, 'rgba(0, 0, 0, 0)');
             ctx.fillStyle = sheen;
-            ctx.fillRect(0, 0, 512, 512);
+            ctx.fillRect(0, 0, cw, ch);
 
             // Crossed satin gold ribbon bands
-            const ribbonV = ctx.createLinearGradient(224, 0, 288, 0);
+            const ribW = Math.round(unit * 0.11);
+            const ribbonV = ctx.createLinearGradient(midX - ribW * 0.5, 0, midX + ribW * 0.5, 0);
             ribbonV.addColorStop(0, '#c89b3c');
             ribbonV.addColorStop(0.5, '#ffe89e');
             ribbonV.addColorStop(1, '#b8882e');
             ctx.fillStyle = ribbonV;
-            ctx.fillRect(228, 0, 56, 512);
+            ctx.fillRect(midX - ribW * 0.5, 0, ribW, ch);
 
-            const ribbonH = ctx.createLinearGradient(0, 200, 0, 256);
+            const ribH = Math.round(unit * 0.105);
+            const ribbonH = ctx.createLinearGradient(0, midY - ribH * 0.5, 0, midY + ribH * 0.5);
             ribbonH.addColorStop(0, '#c89b3c');
             ribbonH.addColorStop(0.5, '#ffe89e');
             ribbonH.addColorStop(1, '#b8882e');
             ctx.fillStyle = ribbonH;
-            ctx.fillRect(0, 204, 512, 52);
+            ctx.fillRect(0, midY - ribH * 0.5, cw, ribH);
 
             // Double thin champagne-gold inner borders
             ctx.strokeStyle = 'rgba(255, 224, 138, 0.85)';
             ctx.lineWidth = 4;
-            ctx.strokeRect(20, 20, 472, 472);
+            ctx.strokeRect(20, 20, cw - 40, ch - 40);
             ctx.strokeStyle = 'rgba(255, 224, 138, 0.48)';
             ctx.lineWidth = 2;
-            ctx.strokeRect(32, 32, 448, 448);
+            ctx.strokeRect(32, 32, cw - 64, ch - 64);
 
             // Delicate sparkle stars
             const drawStar = (cx, cy, outerR, innerR, color) => {
@@ -2051,14 +2057,16 @@
                 ctx.closePath();
                 ctx.fill();
             };
-            drawStar(96, 98, 13, 3.5, 'rgba(255, 236, 179, 0.82)');
-            drawStar(418, 108, 11, 3, 'rgba(255, 236, 179, 0.78)');
-            drawStar(108, 360, 10, 2.8, 'rgba(255, 236, 179, 0.7)');
-            drawStar(408, 350, 14, 3.6, 'rgba(255, 236, 179, 0.85)');
+            drawStar(cw * 0.19, ch * 0.19, 13, 3.5, 'rgba(255, 236, 179, 0.82)');
+            drawStar(cw * 0.82, ch * 0.21, 11, 3, 'rgba(255, 236, 179, 0.78)');
+            drawStar(cw * 0.21, ch * 0.68, 10, 2.8, 'rgba(255, 236, 179, 0.7)');
+            drawStar(cw * 0.80, ch * 0.66, 14, 3.6, 'rgba(255, 236, 179, 0.85)');
 
-            // Stylized golden ribbon bow at intersection (256, 230)
+            // Stylized golden ribbon bow at intersection
             ctx.save();
-            ctx.translate(256, 230);
+            ctx.translate(midX, midY);
+            const bowS = unit / 512;
+            ctx.scale(bowS, bowS);
             ctx.fillStyle = '#f5d276';
             ctx.strokeStyle = '#9c7120';
             ctx.lineWidth = 3;
@@ -2107,11 +2115,11 @@
             ctx.restore();
 
             // Sleek gold label pill near bottom
-            const pillW = 212;
-            const pillH = 56;
-            const pillX = (512 - pillW) / 2;
-            const pillY = 406;
-            const r = 28;
+            const pillW = 228;
+            const pillH = 60;
+            const pillX = (cw - pillW) / 2;
+            const pillY = Math.min(ch - pillH - 42, Math.round(ch * 0.80));
+            const r = 30;
             ctx.beginPath();
             ctx.moveTo(pillX + r, pillY);
             ctx.lineTo(pillX + pillW - r, pillY);
@@ -2131,7 +2139,7 @@
             ctx.font = '600 28px "Be Vietnam Pro", sans-serif';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            ctx.fillText(`QUÀ #${giftNumber}`, 256, pillY + pillH / 2 + 1);
+            ctx.fillText(`QUÀ #${giftNumber}`, midX, pillY + pillH / 2 + 1);
 
             const tex = new THREE.CanvasTexture(canvas);
             tex.colorSpace = THREE.SRGBColorSpace;
@@ -2139,19 +2147,18 @@
             return tex;
         }
 
-        function addPhotoToScene(texture, orderIndex) {
-            let width = 1.65;
-            let height = 1.65;
-            if (texture.image && texture.image.width && texture.image.height) {
-                const aspect = texture.image.width / texture.image.height;
-                if (aspect > 1) {
-                    height = width / aspect;
-                } else {
-                    width = height * aspect;
-                }
+        function addMediaCardToScene(texture, orderIndex, widthPx, heightPx, videoEl = null) {
+            const aspect = (widthPx && heightPx) ? (widthPx / heightPx) : 1;
+            let width, height;
+            if (aspect < 1) {
+                height = 1.95;
+                width = height * aspect;
+            } else {
+                width = 1.65;
+                height = width / aspect;
             }
 
-            const frameGeo = new THREE.BoxGeometry(width + 0.18, height + 0.18, 0.06);
+            const frameGeo = new THREE.BoxGeometry(width + 0.16, height + 0.16, 0.06);
             const frameMat = new THREE.MeshStandardMaterial({
                 color: CONFIG.colors.champagneGold,
                 metalness: 0.92,
@@ -2161,7 +2168,7 @@
             });
             const frame = new THREE.Mesh(frameGeo, frameMat);
 
-            const coverTex = createGiftCoverTexture(orderIndex + 1);
+            const coverTex = createGiftCoverTexture(orderIndex + 1, aspect);
             const coverGeo = new THREE.PlaneGeometry(width, height);
             const coverMat = new THREE.MeshBasicMaterial({
                 map: coverTex,
@@ -2201,6 +2208,7 @@
                 coverBack,
                 photoPlane,
                 frameMat,
+                videoEl,
                 posTree: new THREE.Vector3(),
                 posRing: new THREE.Vector3(),
                 posHeart: new THREE.Vector3(),
@@ -2244,21 +2252,49 @@
             });
         }
 
-        function loadPredefinedImages() {
-            const loader = new THREE.TextureLoader();
-            CONFIG.preload.images.forEach((imgPath, index) => {
-                loader.load(
-                    imgPath,
-                    (texture) => {
-                        texture.colorSpace = THREE.SRGBColorSpace;
-                        texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
-                        addPhotoToScene(texture, index);
-                    },
-                    undefined,
-                    (err) => {
-                        console.warn('Không tải được ảnh:', imgPath, err);
-                    }
-                );
+        function loadPredefinedMedia() {
+            const imgLoader = new THREE.TextureLoader();
+            CONFIG.preload.media.forEach((item, index) => {
+                if (item.type === 'video') {
+                    const vid = document.createElement('video');
+                    vid.src = item.src;
+                    vid.muted = true;
+                    vid.defaultMuted = true;
+                    vid.loop = true;
+                    vid.playsInline = true;
+                    vid.setAttribute('playsinline', '');
+                    vid.setAttribute('webkit-playsinline', '');
+                    vid.setAttribute('muted', '');
+                    vid.preload = 'auto';
+                    vid.crossOrigin = 'anonymous';
+                    vid.addEventListener('error', (err) => {
+                        console.warn('Không tải được video:', item.src, err);
+                    });
+                    vid.load();
+
+                    const tex = new THREE.VideoTexture(vid);
+                    tex.colorSpace = THREE.SRGBColorSpace;
+                    tex.minFilter = THREE.LinearFilter;
+                    tex.magFilter = THREE.LinearFilter;
+                    tex.generateMipmaps = false;
+
+                    addMediaCardToScene(tex, index, item.width, item.height, vid);
+                } else {
+                    imgLoader.load(
+                        item.src,
+                        (texture) => {
+                            texture.colorSpace = THREE.SRGBColorSpace;
+                            texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+                            const w = texture.image ? texture.image.width : 1;
+                            const h = texture.image ? texture.image.height : 1;
+                            addMediaCardToScene(texture, index, w, h, null);
+                        },
+                        undefined,
+                        (err) => {
+                            console.warn('Không tải được ảnh:', item.src, err);
+                        }
+                    );
+                }
             });
         }
 
@@ -2289,7 +2325,7 @@
             const aspect = window.innerWidth / Math.max(1, window.innerHeight);
             const focusScale = aspect >= 1.0
                 ? Math.min(3.8, Math.max(2.3, aspect * 2.5))
-                : Math.min(2.6, Math.max(1.85, aspect * 4.9));
+                : Math.min(3.1, Math.max(2.15, aspect * 5.6));
             const focusZ = aspect >= 1.0 ? 34 : (camera.position.z - 18);
             const isNarrowPortrait = aspect < 0.75;
             _invMat.copy(mainGroup.matrixWorld).invert();
@@ -2329,13 +2365,24 @@
                     }
                 }
 
-                // Zero-spoiler 180-degree flip reveal animation
-                const targetReveal = (STATE.mode === 'FOCUS' && isSelected) ? 1.0 : 0.0;
+                // Zero-spoiler 180-degree flip reveal animation + smart video play/pause
+                const isOpening = (STATE.mode === 'FOCUS' && isSelected);
+                const targetReveal = isOpening ? 1.0 : 0.0;
                 p.reveal = THREE.MathUtils.lerp(p.reveal, targetReveal, Math.min(1, 5.2 * dt));
                 p.cardPivot.rotation.y = p.reveal * Math.PI;
                 const showPhoto = p.reveal >= 0.5;
                 p.photoPlane.visible = showPhoto;
                 p.coverBack.visible = !showPhoto;
+
+                if (p.videoEl) {
+                    if (isOpening) {
+                        if (p.videoEl.paused) {
+                            p.videoEl.play().catch(() => {});
+                        }
+                    } else if (!p.videoEl.paused && p.reveal < 0.1) {
+                        p.videoEl.pause();
+                    }
+                }
 
                 // Gift-open confetti / sparkle burst
                 if (p.reveal < 0.25) {

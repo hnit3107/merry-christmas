@@ -355,17 +355,63 @@
             box-shadow: 0 10px 35px rgba(0, 0, 0, 0.75);
         }
 
-        /* Hidden YouTube audio container (kept rendered, not display:none) */
-        #yt-player-host {
+        /* YouTube mini player (kept at real 240x135 size so playback isn't throttled) */
+        #yt-mini-player {
             position: fixed;
-            bottom: 0;
-            left: 0;
-            width: 1px;
-            height: 1px;
-            opacity: 0.001;
-            pointer-events: none;
+            right: 20px;
+            bottom: 92px;
+            width: 240px;
+            border-radius: 10px;
             overflow: hidden;
-            z-index: -1;
+            transition: opacity 0.3s ease;
+        }
+
+        #yt-mini-player.yt-collapsed {
+            opacity: 0.01;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        #yt-mini-player.yt-expanded {
+            opacity: 1;
+            pointer-events: auto;
+            z-index: 60;
+            background: rgba(6, 12, 22, 0.94);
+            border: 1px solid rgba(212, 175, 55, 0.6);
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.75);
+        }
+
+        .yt-mini-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 6px 10px;
+            font-size: 11px;
+            font-weight: 500;
+            color: #fceea7;
+            background: rgba(12, 18, 30, 0.96);
+            border-bottom: 1px solid rgba(212, 175, 55, 0.3);
+        }
+
+        #yt-hide-btn {
+            background: transparent;
+            border: none;
+            color: #f3d57a;
+            cursor: pointer;
+            font-size: 13px;
+            line-height: 1;
+            padding: 2px 4px;
+        }
+
+        #yt-hide-btn:hover {
+            color: #ffffff;
+        }
+
+        #yt-player-host {
+            display: block;
+            width: 240px;
+            height: 135px;
+            border: 0;
         }
 
         @media (max-width: 640px) {
@@ -468,18 +514,35 @@
     </div>
     <div id="debug-info">Kéo để xoay • Bấm vào ảnh để phóng to</div>
 
-    <div id="yt-player-host" aria-hidden="true"></div>
+    <div id="yt-mini-player" class="yt-collapsed">
+        <div class="yt-mini-header">
+            <span>🎵 Cần Gì Nói Iu</span>
+            <button type="button" id="yt-hide-btn" title="Ẩn trình phát">✕</button>
+        </div>
+        <iframe
+            id="yt-player-host"
+            width="240"
+            height="135"
+            src="https://www.youtube.com/embed/IcNbh3T_tEI?enablejsapi=1&loop=1&playlist=IcNbh3T_tEI&playsinline=1&rel=0&controls=1"
+            title="Cần Gì Nói Iu - Wxrdie ft. 2pillz"
+            frameborder="0"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            referrerpolicy="strict-origin-when-cross-origin"
+            allowfullscreen>
+        </iframe>
+    </div>
 
     <script>
         (function setupYouTubeAudio() {
-            const VIDEO_ID = 'IcNbh3T_tEI';
             const musicBtn = document.getElementById('music-btn');
+            const miniPlayer = document.getElementById('yt-mini-player');
+            const hideBtn = document.getElementById('yt-hide-btn');
             let ytPlayer = null;
             let ytReady = false;
             let isPlaying = false;
-            let pendingPlay = false;
             let userPaused = false;
             let msgTimer = null;
+            let watchdogTimer = null;
 
             function showLocalMsg(txt) {
                 const box = document.getElementById('msg-box');
@@ -487,7 +550,26 @@
                 box.innerText = txt;
                 box.style.display = 'block';
                 clearTimeout(msgTimer);
-                msgTimer = setTimeout(() => { box.style.display = 'none'; }, 3500);
+                msgTimer = setTimeout(() => { box.style.display = 'none'; }, 4500);
+            }
+
+            function collapseMiniPlayer() {
+                if (!miniPlayer) return;
+                miniPlayer.classList.remove('yt-expanded');
+                miniPlayer.classList.add('yt-collapsed');
+            }
+
+            function expandMiniPlayer() {
+                if (!miniPlayer) return;
+                miniPlayer.classList.remove('yt-collapsed');
+                miniPlayer.classList.add('yt-expanded');
+            }
+
+            function clearWatchdog() {
+                if (watchdogTimer) {
+                    clearTimeout(watchdogTimer);
+                    watchdogTimer = null;
+                }
             }
 
             function updateMusicBtn() {
@@ -501,84 +583,85 @@
                 }
             }
 
-            function requestPlay() {
-                if (ytReady && ytPlayer && typeof ytPlayer.playVideo === 'function') {
-                    ytPlayer.playVideo();
-                } else {
-                    pendingPlay = true;
-                    if (musicBtn) musicBtn.innerText = '⏳ Đang tải nhạc...';
+            function startWatchdog() {
+                clearWatchdog();
+                watchdogTimer = setTimeout(() => {
+                    if (!isPlaying && !userPaused) {
+                        updateMusicBtn();
+                        expandMiniPlayer();
+                        showLocalMsg('Trình duyệt chặn tự phát — bấm ▶ ở khung nhạc góc dưới phải nhé!');
+                    }
+                }, 3500);
+            }
+
+            function playSynchronously() {
+                if (!ytReady || !ytPlayer || typeof ytPlayer.playVideo !== 'function') {
+                    updateMusicBtn();
+                    expandMiniPlayer();
+                    showLocalMsg('Trình phát nhạc đang tải — bấm ▶ ở khung nhạc góc dưới phải nhé!');
+                    return;
                 }
+                if (typeof ytPlayer.unMute === 'function') ytPlayer.unMute();
+                if (typeof ytPlayer.setVolume === 'function') ytPlayer.setVolume(100);
+                ytPlayer.playVideo();
+                startWatchdog();
+            }
+
+            if (hideBtn) {
+                hideBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    collapseMiniPlayer();
+                });
             }
 
             if (musicBtn) {
                 musicBtn.addEventListener('click', (e) => {
                     e.stopPropagation();
-                    if (!ytReady || !ytPlayer) {
-                        userPaused = false;
-                        requestPlay();
-                        return;
-                    }
                     if (isPlaying) {
                         userPaused = true;
-                        pendingPlay = false;
-                        ytPlayer.pauseVideo();
+                        clearWatchdog();
+                        if (ytPlayer && typeof ytPlayer.pauseVideo === 'function') {
+                            ytPlayer.pauseVideo();
+                        }
                     } else {
                         userPaused = false;
-                        ytPlayer.playVideo();
+                        musicBtn.innerText = '⏳ Đang tải nhạc...';
+                        playSynchronously();
                     }
                 });
             }
 
-            function handleFirstInteraction(e) {
-                if (musicBtn && musicBtn.contains(e.target)) return;
-                document.removeEventListener('pointerdown', handleFirstInteraction, true);
-                if (!userPaused && !isPlaying) {
-                    requestPlay();
+            function handleFirstClick(e) {
+                if ((musicBtn && musicBtn.contains(e.target)) || (miniPlayer && miniPlayer.contains(e.target))) {
+                    return;
+                }
+                document.removeEventListener('click', handleFirstClick, true);
+                if (ytReady && !isPlaying && !userPaused) {
+                    if (typeof ytPlayer.unMute === 'function') ytPlayer.unMute();
+                    if (typeof ytPlayer.setVolume === 'function') ytPlayer.setVolume(100);
+                    ytPlayer.playVideo();
                 }
             }
-            document.addEventListener('pointerdown', handleFirstInteraction, true);
+            document.addEventListener('click', handleFirstClick, true);
 
             window.onYouTubeIframeAPIReady = function () {
-                const origin = (window.location.origin && window.location.origin !== 'null')
-                    ? window.location.origin
-                    : undefined;
-
-                const playerVars = {
-                    autoplay: 0,
-                    controls: 0,
-                    disablekb: 1,
-                    fs: 0,
-                    loop: 1,
-                    playlist: VIDEO_ID,
-                    playsinline: 1,
-                    rel: 0
-                };
-                if (origin) playerVars.origin = origin;
-
                 ytPlayer = new YT.Player('yt-player-host', {
-                    height: '1',
-                    width: '1',
-                    videoId: VIDEO_ID,
-                    playerVars,
                     events: {
                         onReady: () => {
                             ytReady = true;
-                            if (pendingPlay && !userPaused) {
-                                pendingPlay = false;
-                                ytPlayer.playVideo();
-                            } else {
-                                updateMusicBtn();
-                            }
+                            updateMusicBtn();
                         },
                         onStateChange: (event) => {
                             if (event.data === YT.PlayerState.PLAYING) {
+                                clearWatchdog();
                                 isPlaying = true;
                                 updateMusicBtn();
+                                collapseMiniPlayer();
                             } else if (event.data === YT.PlayerState.PAUSED) {
                                 isPlaying = false;
                                 updateMusicBtn();
                             } else if (event.data === YT.PlayerState.ENDED) {
-                                if (!userPaused) {
+                                if (!userPaused && ytPlayer && typeof ytPlayer.playVideo === 'function') {
                                     ytPlayer.playVideo();
                                 } else {
                                     isPlaying = false;
@@ -590,10 +673,11 @@
                         },
                         onError: (event) => {
                             console.warn('YouTube player error:', event.data);
+                            clearWatchdog();
                             isPlaying = false;
-                            pendingPlay = false;
                             updateMusicBtn();
-                            showLocalMsg('Không thể phát nhạc từ YouTube (kiểm tra mạng hoặc bật nhạc thủ công).');
+                            expandMiniPlayer();
+                            showLocalMsg('Lỗi phát YouTube (mã ' + event.data + ') — thử bấm ▶ ở khung nhạc góc dưới phải.');
                         }
                     }
                 });
@@ -604,10 +688,11 @@
             tag.async = true;
             tag.onerror = () => {
                 console.warn('Failed to load YouTube IFrame API');
+                clearWatchdog();
                 isPlaying = false;
-                pendingPlay = false;
                 updateMusicBtn();
-                showLocalMsg('Không thể phát nhạc từ YouTube (kiểm tra mạng hoặc bật nhạc thủ công).');
+                expandMiniPlayer();
+                showLocalMsg('Không tải được trình phát YouTube — thử bấm ▶ ở khung nhạc góc dưới phải.');
             };
             document.head.appendChild(tag);
         })();
@@ -1648,6 +1733,8 @@
                     if (modeBar) modeBar.classList.toggle('ui-hidden');
                     if (photoIndicator) photoIndicator.classList.toggle('ui-hidden');
                     if (debugInfo) debugInfo.classList.toggle('ui-hidden');
+                    const ytMini = document.getElementById('yt-mini-player');
+                    if (ytMini) ytMini.classList.toggle('ui-hidden');
                 } else if (key === 'arrowright') {
                     window.stepPhoto(1);
                 } else if (key === 'arrowleft') {

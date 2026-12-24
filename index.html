@@ -488,9 +488,9 @@
                 <button type="button" class="control-btn" id="music-btn" title="Cần Gì Nói Iu - Wxrdie ft. 2pillz">🎵 Bật nhạc nền</button>
             </div>
             <div class="hint-text">
-                ✊ Nắm tay: Cây thông · 🖐️ Xòe tay: Bung &amp; xoay chọn ảnh<br>
-                ☝️ 1 ngón / 👌 Chụm: Phóng to ảnh · ✌️ 2 ngón: Ảnh tiếp<br>
-                Kéo xoay · Bấm ảnh xem · Nhấn 'H' ẩn giao diện
+                ✊ Nắm tay: Cây thông · 🫶 2 tay tim: Trái tim 3D<br>
+                🖐️ Xòe tay: Bung &amp; xoay chọn quà · ☝️ 1 ngón: Mở quà<br>
+                ✌️ 2 ngón: Mở quà tiếp · Nhấn 'H' ẩn giao diện
             </div>
         </div>
 
@@ -498,10 +498,11 @@
 
         <div id="mode-bar">
             <button type="button" class="mode-btn active-mode" id="btn-tree" onclick="setMode('TREE')" title="Chế độ Cây thông (Nắm tay)">🎄</button>
-            <button type="button" class="mode-btn" id="btn-scatter" onclick="setMode('SCATTER')" title="Chế độ Bung tỏa &amp; xoay chọn ảnh (Xòe tay)">✨</button>
-            <button type="button" class="mode-btn nav-btn" id="btn-prev" onclick="stepPhoto(-1)" title="Ảnh trước">‹</button>
-            <button type="button" class="mode-btn" id="btn-focus" onclick="setMode('FOCUS_CURRENT')" title="Phóng to ảnh đang chọn (1 ngón / Chụm)">🔍</button>
-            <button type="button" class="mode-btn nav-btn" id="btn-next" onclick="stepPhoto(1)" title="Ảnh tiếp theo (2 ngón)">›</button>
+            <button type="button" class="mode-btn" id="btn-heart" onclick="setMode('HEART')" title="Chế độ Trái tim (Ghép 2 tay thành tim)">❤️</button>
+            <button type="button" class="mode-btn" id="btn-scatter" onclick="setMode('SCATTER')" title="Chế độ Bung tỏa &amp; chọn quà (Xòe tay)">✨</button>
+            <button type="button" class="mode-btn nav-btn" id="btn-prev" onclick="stepPhoto(-1)" title="Mở quà trước">‹</button>
+            <button type="button" class="mode-btn" id="btn-focus" onclick="setMode('FOCUS_CURRENT')" title="Mở quà đang chọn (1 ngón / Chụm)">🔍</button>
+            <button type="button" class="mode-btn nav-btn" id="btn-next" onclick="stepPhoto(1)" title="Mở quà tiếp theo (2 ngón)">›</button>
         </div>
     </div>
 
@@ -512,7 +513,7 @@
         </div>
         <div id="gesture-badge">Chưa thấy tay</div>
     </div>
-    <div id="debug-info">Kéo để xoay • Bấm vào ảnh để phóng to</div>
+    <div id="debug-info">Kéo để xoay • Bấm vào thiệp quà để mở ảnh</div>
 
     <div id="yt-mini-player" class="yt-collapsed">
         <div class="yt-mini-header">
@@ -751,9 +752,10 @@
 
         const GESTURE_LABELS = {
             TREE: '✊ Nắm tay — Cây thông',
-            SCATTER: '🖐️ Xòe tay — Bung & xoay chọn ảnh',
-            FOCUS: '☝️ 1 ngón / 👌 Chụm — Xem ảnh',
-            NEXT_PHOTO: '✌️ 2 ngón — Ảnh tiếp theo'
+            HEART: '🫶 Hai tay trái tim — Trái tim 3D',
+            SCATTER: '🖐️ Xòe tay — Bung & xoay chọn quà',
+            FOCUS: '☝️ 1 ngón / 👌 Chụm — Mở quà',
+            NEXT_PHOTO: '✌️ 2 ngón — Mở quà tiếp theo'
         };
 
         const STATE = {
@@ -762,7 +764,8 @@
             hand: { detected: false, x: 0, y: 0 },
             rotation: { x: 0, y: 0 },
             touch: { active: false, startX: 0, startY: 0, lastX: 0, lastY: 0 },
-            scatterProgress: 0
+            scatterProgress: 0,
+            heartProgress: 0
         };
 
         let scene, camera, renderer, composer;
@@ -796,6 +799,7 @@
         const overlayCtx = overlayCanvas.getContext('2d');
         const modeButtons = {
             TREE: document.getElementById('btn-tree'),
+            HEART: document.getElementById('btn-heart'),
             SCATTER: document.getElementById('btn-scatter'),
             FOCUS: document.getElementById('btn-focus')
         };
@@ -811,7 +815,7 @@
         }
 
         function updatePhotoIndicator() {
-            if (!photos.length || STATE.mode === 'TREE') {
+            if (!photos.length || STATE.mode === 'TREE' || STATE.mode === 'HEART') {
                 photoIndicator.classList.remove('visible');
                 return;
             }
@@ -819,9 +823,9 @@
             const num = idx + 1;
             const total = photos.length;
             if (STATE.mode === 'SCATTER') {
-                photoIndicator.innerText = `Ảnh ${num} / ${total} — Giơ ☝️ để xem`;
+                photoIndicator.innerText = `🎁 Quà ${num} / ${total} — Giơ ☝️ hoặc bấm để mở`;
             } else {
-                photoIndicator.innerText = `Ảnh ${num} / ${total} — Giơ ✌️ chuyển ảnh tiếp`;
+                photoIndicator.innerText = `✨ Đang mở Quà ${num} / ${total} — Giơ ✌️ mở quà tiếp`;
             }
             photoIndicator.classList.add('visible');
         }
@@ -933,7 +937,9 @@
 
             const treePositions = new Float32Array(total * 3);
             const scatterPositions = new Float32Array(total * 3);
+            const heartPositions = new Float32Array(total * 3);
             const colors = new Float32Array(total * 3);
+            const heartColors = new Float32Array(total * 3);
             const sizes = new Float32Array(total);
             const phases = new Float32Array(total);
             const speeds = new Float32Array(total);
@@ -956,8 +962,51 @@
                 new THREE.Color('#ff4242'),
                 new THREE.Color('#ff8c38')
             ];
+            const heartPinkPalette = [
+                new THREE.Color('#ff5c8a'),
+                new THREE.Color('#ff477e')
+            ];
+            const heartBlushPalette = [
+                new THREE.Color('#ff9ebb'),
+                new THREE.Color('#ffb3c6')
+            ];
+            const heartRubyPalette = [
+                new THREE.Color('#ff2a55'),
+                new THREE.Color('#e61c4e')
+            ];
+            const heartWhitePalette = [
+                new THREE.Color('#fff5f8'),
+                new THREE.Color('#ffeef4')
+            ];
 
             const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+            const pickHeartColor = (i) => {
+                const roll = Math.random();
+                let hc;
+                if (roll < 0.42) hc = pick(heartPinkPalette);
+                else if (roll < 0.66) hc = pick(heartBlushPalette);
+                else if (roll < 0.82) hc = pick(heartRubyPalette);
+                else if (roll < 0.94) hc = pick(goldPalette);
+                else hc = pick(heartWhitePalette);
+                heartColors[i * 3] = hc.r;
+                heartColors[i * 3 + 1] = hc.g;
+                heartColors[i * 3 + 2] = hc.b;
+            };
+
+            const setHeartPoint = (i) => {
+                const u = Math.random() * Math.PI * 2;
+                const hx = 16 * Math.pow(Math.sin(u), 3);
+                const hy = 13 * Math.cos(u) - 5 * Math.cos(2 * u) - 2 * Math.cos(3 * u) - Math.cos(4 * u);
+                const shell = Math.pow(Math.random(), 0.35);
+                const zAngle = (Math.random() - 0.5) * Math.PI;
+                const xyFactor = Math.cos(zAngle) * shell;
+                const hz = Math.sin(zAngle) * 5.2 * (0.45 + 0.55 * shell);
+                heartPositions[i * 3] = hx * 0.62 * xyFactor;
+                heartPositions[i * 3 + 1] = hy * 0.62 * xyFactor + 0.8;
+                heartPositions[i * 3 + 2] = hz;
+                pickHeartColor(i);
+            };
 
             const setScatterPoint = (i, rMin, rMax, yScale) => {
                 const r = rMin + Math.random() * (rMax - rMin);
@@ -985,6 +1034,7 @@
                 treePositions[idx * 3 + 2] = Math.sin(angle) * r;
 
                 setScatterPoint(idx, 11, 34, 0.65);
+                setHeartPoint(idx);
 
                 const roll = Math.random();
                 let c;
@@ -1021,6 +1071,7 @@
                 treePositions[idx * 3 + 2] = Math.sin(angle) * r;
 
                 setScatterPoint(idx, 12, 30, 0.55);
+                setHeartPoint(idx);
 
                 const c = Math.random() < 0.65 ? pick(goldPalette) : pick(whitePalette);
                 colors[idx * 3] = c.r;
@@ -1044,6 +1095,14 @@
 
                 setScatterPoint(idx, 18, 38, 0.72);
 
+                // Romantic floating halo orbiting the heart
+                const hr = 14 + Math.random() * 12;
+                const hTheta = Math.random() * Math.PI * 2;
+                heartPositions[idx * 3] = Math.cos(hTheta) * hr;
+                heartPositions[idx * 3 + 1] = (Math.random() - 0.5) * 18 + 0.8;
+                heartPositions[idx * 3 + 2] = Math.sin(hTheta) * hr;
+                pickHeartColor(idx);
+
                 const c = Math.random() < 0.6 ? pick(goldPalette) : pick(whitePalette);
                 colors[idx * 3] = c.r;
                 colors[idx * 3 + 1] = c.g;
@@ -1058,7 +1117,9 @@
             const geometry = new THREE.BufferGeometry();
             geometry.setAttribute('position', new THREE.BufferAttribute(treePositions, 3));
             geometry.setAttribute('aScatterPos', new THREE.BufferAttribute(scatterPositions, 3));
+            geometry.setAttribute('aHeartPos', new THREE.BufferAttribute(heartPositions, 3));
             geometry.setAttribute('aColor', new THREE.BufferAttribute(colors, 3));
+            geometry.setAttribute('aHeartColor', new THREE.BufferAttribute(heartColors, 3));
             geometry.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
             geometry.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
             geometry.setAttribute('aSpeed', new THREE.BufferAttribute(speeds, 1));
@@ -1067,6 +1128,7 @@
             sparkleUniforms = {
                 uTime: { value: 0 },
                 uScatter: { value: 0 },
+                uHeart: { value: 0 },
                 uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) }
             };
 
@@ -1078,10 +1140,13 @@
                 vertexShader: `
                     uniform float uTime;
                     uniform float uScatter;
+                    uniform float uHeart;
                     uniform float uPixelRatio;
 
                     attribute vec3 aScatterPos;
+                    attribute vec3 aHeartPos;
                     attribute vec3 aColor;
+                    attribute vec3 aHeartColor;
                     attribute float aSize;
                     attribute float aPhase;
                     attribute float aSpeed;
@@ -1092,14 +1157,20 @@
 
                     void main() {
                         float s = smoothstep(0.0, 1.0, uScatter);
+                        float h = smoothstep(0.0, 1.0, uHeart);
                         vec3 pos = mix(position, aScatterPos, s);
+                        pos = mix(pos, aHeartPos, h);
 
-                        // Gentle swirl during morph transition
-                        float swirl = sin(s * 3.14159265) * 3.2;
+                        // Gentle swirl during morph transitions
+                        float swirl = sin(s * 3.14159265) * 3.2 + sin(h * 3.14159265) * 2.4;
                         float ang = swirl * 0.28;
                         float cs = cos(ang);
                         float sn = sin(ang);
                         pos.xz = mat2(cs, -sn, sn, cs) * pos.xz;
+
+                        // Gentle rhythmic heartbeat pulse while in heart mode
+                        float beat = 1.0 + h * (0.045 * pow(0.5 + 0.5 * sin(uTime * 3.2), 4.0));
+                        pos *= beat;
 
                         // Subtle organic drift
                         float drift = 0.08 + 0.28 * s;
@@ -1107,7 +1178,8 @@
                         pos.x += cos(uTime * 0.5 + aPhase * 1.3) * drift * 0.5;
 
                         float twinkle = 0.5 + 0.5 * sin(uTime * aSpeed + aPhase);
-                        vColor = aColor * (0.72 + 0.38 * twinkle);
+                        vec3 baseColor = mix(aColor, aHeartColor, h);
+                        vColor = baseColor * (0.72 + 0.38 * twinkle);
                         vAlpha = aAlpha * (0.55 + 0.45 * twinkle);
 
                         vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
@@ -1263,6 +1335,159 @@
             snowSystem.geometry.attributes.position.needsUpdate = true;
         }
 
+        function createGiftCoverTexture(giftNumber) {
+            const palettes = [
+                { top: '#8c1224', bottom: '#450610', accent: '#f7d97e' }, // Deep Crimson
+                { top: '#0f4c35', bottom: '#072419', accent: '#f7d97e' }, // Royal Emerald
+                { top: '#132a4f', bottom: '#081224', accent: '#f7d97e' }  // Midnight Sapphire
+            ];
+            const pal = palettes[(giftNumber - 1) % palettes.length];
+
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+
+            // Luxury velvet background gradient
+            const bgGrad = ctx.createLinearGradient(0, 0, 0, 512);
+            bgGrad.addColorStop(0, pal.top);
+            bgGrad.addColorStop(1, pal.bottom);
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, 512, 512);
+
+            // Subtle radial sheen
+            const sheen = ctx.createRadialGradient(256, 200, 20, 256, 256, 300);
+            sheen.addColorStop(0, 'rgba(255, 226, 150, 0.14)');
+            sheen.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            ctx.fillStyle = sheen;
+            ctx.fillRect(0, 0, 512, 512);
+
+            // Crossed satin gold ribbon bands
+            const ribbonV = ctx.createLinearGradient(224, 0, 288, 0);
+            ribbonV.addColorStop(0, '#c89b3c');
+            ribbonV.addColorStop(0.5, '#ffe89e');
+            ribbonV.addColorStop(1, '#b8882e');
+            ctx.fillStyle = ribbonV;
+            ctx.fillRect(228, 0, 56, 512);
+
+            const ribbonH = ctx.createLinearGradient(0, 200, 0, 256);
+            ribbonH.addColorStop(0, '#c89b3c');
+            ribbonH.addColorStop(0.5, '#ffe89e');
+            ribbonH.addColorStop(1, '#b8882e');
+            ctx.fillStyle = ribbonH;
+            ctx.fillRect(0, 204, 512, 52);
+
+            // Double thin champagne-gold inner borders
+            ctx.strokeStyle = 'rgba(255, 224, 138, 0.85)';
+            ctx.lineWidth = 4;
+            ctx.strokeRect(20, 20, 472, 472);
+            ctx.strokeStyle = 'rgba(255, 224, 138, 0.48)';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(32, 32, 448, 448);
+
+            // Delicate sparkle stars
+            const drawStar = (cx, cy, outerR, innerR, color) => {
+                ctx.fillStyle = color;
+                ctx.beginPath();
+                for (let i = 0; i < 8; i++) {
+                    const ang = (i * Math.PI) / 4;
+                    const r = i % 2 === 0 ? outerR : innerR;
+                    const x = cx + Math.cos(ang) * r;
+                    const y = cy + Math.sin(ang) * r;
+                    if (i === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                }
+                ctx.closePath();
+                ctx.fill();
+            };
+            drawStar(96, 98, 13, 3.5, 'rgba(255, 236, 179, 0.82)');
+            drawStar(418, 108, 11, 3, 'rgba(255, 236, 179, 0.78)');
+            drawStar(108, 360, 10, 2.8, 'rgba(255, 236, 179, 0.7)');
+            drawStar(408, 350, 14, 3.6, 'rgba(255, 236, 179, 0.85)');
+
+            // Stylized golden ribbon bow at intersection (256, 230)
+            ctx.save();
+            ctx.translate(256, 230);
+            ctx.fillStyle = '#f5d276';
+            ctx.strokeStyle = '#9c7120';
+            ctx.lineWidth = 3;
+
+            // Left loop
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.bezierCurveTo(-55, -70, -110, -28, -82, 16);
+            ctx.bezierCurveTo(-60, 44, -22, 22, 0, 0);
+            ctx.fill();
+            ctx.stroke();
+
+            // Right loop
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.bezierCurveTo(55, -70, 110, -28, 82, 16);
+            ctx.bezierCurveTo(60, 44, 22, 22, 0, 0);
+            ctx.fill();
+            ctx.stroke();
+
+            // Tails
+            ctx.beginPath();
+            ctx.moveTo(-10, 10);
+            ctx.lineTo(-42, 72);
+            ctx.lineTo(-18, 56);
+            ctx.lineTo(-2, 16);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(10, 10);
+            ctx.lineTo(42, 72);
+            ctx.lineTo(18, 56);
+            ctx.lineTo(2, 16);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Center knot
+            ctx.beginPath();
+            ctx.arc(0, 2, 16, 0, Math.PI * 2);
+            ctx.fillStyle = '#ffebad';
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+
+            // Sleek gold label pill near bottom
+            const pillW = 212;
+            const pillH = 56;
+            const pillX = (512 - pillW) / 2;
+            const pillY = 406;
+            const r = 28;
+            ctx.beginPath();
+            ctx.moveTo(pillX + r, pillY);
+            ctx.lineTo(pillX + pillW - r, pillY);
+            ctx.quadraticCurveTo(pillX + pillW, pillY, pillX + pillW, pillY + r);
+            ctx.quadraticCurveTo(pillX + pillW, pillY + pillH, pillX + pillW - r, pillY + pillH);
+            ctx.lineTo(pillX + r, pillY + pillH);
+            ctx.quadraticCurveTo(pillX, pillY + pillH, pillX, pillY + r);
+            ctx.quadraticCurveTo(pillX, pillY, pillX + r, pillY);
+            ctx.closePath();
+            ctx.fillStyle = 'rgba(10, 12, 20, 0.88)';
+            ctx.fill();
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = '#ffd97d';
+            ctx.stroke();
+
+            ctx.fillStyle = '#ffebb3';
+            ctx.font = '600 28px "Be Vietnam Pro", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(`QUÀ #${giftNumber}`, 256, pillY + pillH / 2 + 1);
+
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.colorSpace = THREE.SRGBColorSpace;
+            tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+            return tex;
+        }
+
         function addPhotoToScene(texture, orderIndex) {
             let width = 1.65;
             let height = 1.65;
@@ -1285,32 +1510,51 @@
             });
             const frame = new THREE.Mesh(frameGeo, frameMat);
 
+            const coverTex = createGiftCoverTexture(orderIndex + 1);
+            const coverGeo = new THREE.PlaneGeometry(width, height);
+            const coverMat = new THREE.MeshBasicMaterial({
+                map: coverTex,
+                toneMapped: false
+            });
+            const coverFront = new THREE.Mesh(coverGeo, coverMat);
+            coverFront.position.z = 0.036;
+
+            const coverBack = new THREE.Mesh(coverGeo, coverMat);
+            coverBack.position.z = -0.036;
+            coverBack.rotation.y = Math.PI;
+
             const photoGeo = new THREE.PlaneGeometry(width, height);
             const photoMat = new THREE.MeshBasicMaterial({
                 map: texture,
-                side: THREE.DoubleSide,
                 toneMapped: false
             });
             const photoPlane = new THREE.Mesh(photoGeo, photoMat);
-            photoPlane.position.z = 0.036;
+            photoPlane.position.z = -0.037;
+            photoPlane.rotation.y = Math.PI;
+            photoPlane.visible = false;
 
-            const photoBack = new THREE.Mesh(photoGeo, photoMat);
-            photoBack.position.z = -0.036;
-            photoBack.rotation.y = Math.PI;
+            const cardPivot = new THREE.Group();
+            cardPivot.add(frame);
+            cardPivot.add(coverFront);
+            cardPivot.add(coverBack);
+            cardPivot.add(photoPlane);
 
             const group = new THREE.Group();
-            group.add(frame);
-            group.add(photoPlane);
-            group.add(photoBack);
+            group.add(cardPivot);
 
             photoMeshGroup.add(group);
             photos.push({
                 orderIndex,
                 mesh: group,
+                cardPivot,
+                coverBack,
+                photoPlane,
                 frameMat,
                 posTree: new THREE.Vector3(),
                 posRing: new THREE.Vector3(),
-                treeYaw: 0
+                posHeart: new THREE.Vector3(),
+                treeYaw: 0,
+                reveal: 0
             });
 
             photos.sort((a, b) => a.orderIndex - b.orderIndex);
@@ -1340,6 +1584,11 @@
                 const ringR = CONFIG.ring.radius;
                 const ringY = Math.sin(angleRing * 2) * CONFIG.ring.waveAmp;
                 p.posRing.set(Math.cos(angleRing) * ringR, ringY, Math.sin(angleRing) * ringR);
+
+                // Wide gentle outer orbit for HEART mode
+                const heartR = 21.5;
+                const heartY = Math.sin(angleRing * 2) * 3.0;
+                p.posHeart.set(Math.cos(angleRing) * heartR, heartY, Math.sin(angleRing) * heartR);
             });
         }
 
@@ -1402,6 +1651,11 @@
                     targetScale = isSelected ? 1.85 : 1.35;
                     targetEmissive = isSelected ? 0.9 : 0.15;
                     lerpSpeed = 4.0;
+                } else if (STATE.mode === 'HEART') {
+                    targetPos = p.posHeart;
+                    targetScale = 0.48;
+                    targetEmissive = 0.12;
+                    lerpSpeed = 3.2;
                 } else if (STATE.mode === 'FOCUS') {
                     if (isSelected) {
                         targetPos = _tmpVecB;
@@ -1415,6 +1669,14 @@
                         lerpSpeed = 3.0;
                     }
                 }
+
+                // Zero-spoiler 180-degree flip reveal animation
+                const targetReveal = (STATE.mode === 'FOCUS' && isSelected) ? 1.0 : 0.0;
+                p.reveal = THREE.MathUtils.lerp(p.reveal, targetReveal, Math.min(1, 5.2 * dt));
+                p.cardPivot.rotation.y = p.reveal * Math.PI;
+                const showPhoto = p.reveal >= 0.5;
+                p.photoPlane.visible = showPhoto;
+                p.coverBack.visible = !showPhoto;
 
                 p.mesh.position.lerp(targetPos, Math.min(1, lerpSpeed * dt));
                 _tmpScale.set(targetScale, targetScale, targetScale);
@@ -1514,28 +1776,53 @@
             msgTimer = setTimeout(() => { box.style.display = 'none'; }, 3500);
         }
 
-        function drawHandSkeleton(lm) {
+        function drawHandSkeleton(landmarksList, isHeart = false) {
             const w = overlayCanvas.width;
             const h = overlayCanvas.height;
             overlayCtx.clearRect(0, 0, w, h);
-            if (!lm) return;
+            if (!landmarksList || !landmarksList.length) return;
 
-            overlayCtx.lineWidth = 2;
-            overlayCtx.strokeStyle = 'rgba(255, 217, 125, 0.9)';
-            overlayCtx.beginPath();
-            for (const [a, b] of HAND_CONNECTIONS) {
-                overlayCtx.moveTo(lm[a].x * w, lm[a].y * h);
-                overlayCtx.lineTo(lm[b].x * w, lm[b].y * h);
-            }
-            overlayCtx.stroke();
+            const strokeColor = isHeart ? 'rgba(255, 105, 155, 0.95)' : 'rgba(255, 217, 125, 0.9)';
+            const jointColor = isHeart ? '#ff85b3' : '#ffcf56';
 
-            for (let i = 0; i < lm.length; i++) {
-                const isTip = (i === 4 || i === 8 || i === 12 || i === 16 || i === 20);
+            for (const lm of landmarksList) {
+                overlayCtx.lineWidth = 2;
+                overlayCtx.strokeStyle = strokeColor;
                 overlayCtx.beginPath();
-                overlayCtx.arc(lm[i].x * w, lm[i].y * h, isTip ? 3.2 : 2.1, 0, Math.PI * 2);
-                overlayCtx.fillStyle = isTip ? '#ffffff' : '#ffcf56';
-                overlayCtx.fill();
+                for (const [a, b] of HAND_CONNECTIONS) {
+                    overlayCtx.moveTo(lm[a].x * w, lm[a].y * h);
+                    overlayCtx.lineTo(lm[b].x * w, lm[b].y * h);
+                }
+                overlayCtx.stroke();
+
+                for (let i = 0; i < lm.length; i++) {
+                    const isTip = (i === 4 || i === 8 || i === 12 || i === 16 || i === 20);
+                    overlayCtx.beginPath();
+                    overlayCtx.arc(lm[i].x * w, lm[i].y * h, isTip ? 3.2 : 2.1, 0, Math.PI * 2);
+                    overlayCtx.fillStyle = isTip ? '#ffffff' : jointColor;
+                    overlayCtx.fill();
+                }
             }
+        }
+
+        function detectTwoHandHeart(landmarksList) {
+            if (!landmarksList || landmarksList.length < 2) return false;
+            const h1 = landmarksList[0];
+            const h2 = landmarksList[1];
+            const size1 = Math.hypot(h1[9].x - h1[0].x, h1[9].y - h1[0].y);
+            const size2 = Math.hypot(h2[9].x - h2[0].x, h2[9].y - h2[0].y);
+            const avgSize = (size1 + size2) * 0.5;
+            if (avgSize < 0.02) return false;
+
+            const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+            const indexTipDist = dist(h1[8], h2[8]) / avgSize;
+            const middleTipDist = dist(h1[12], h2[12]) / avgSize;
+            const thumbTipDist = dist(h1[4], h2[4]) / avgSize;
+
+            const topClose = Math.min(indexTipDist, middleTipDist) < 0.95;
+            const bottomClose = thumbTipDist < 0.95;
+            const verticalShape = ((h1[4].y + h2[4].y) * 0.5 - (h1[8].y + h2[8].y) * 0.5) > 0.015;
+            return topClose && bottomClose && verticalShape;
         }
 
         function classifyHandGesture(lm) {
@@ -1566,7 +1853,7 @@
                 return 'TREE';
             }
 
-            // 2. 1 Finger (Point) or Pinch/OK -> FOCUS (zoom selected photo)
+            // 2. 1 Finger (Point) or Pinch/OK -> FOCUS (open selected gift)
             if ((indexUp && !middleUp && !ringUp && !pinkyUp) ||
                 (pinchRatio < 0.52 && (middleUp || ringUp || pinkyUp))) {
                 return 'FOCUS';
@@ -1577,7 +1864,7 @@
                 return 'NEXT_PHOTO';
             }
 
-            // 4. Open Palm (3 or 4 fingers open) -> SCATTER (browse 3D photo ring)
+            // 4. Open Palm (3 or 4 fingers open) -> SCATTER (browse 3D gift ring)
             if (extendedCount >= 3) {
                 return 'SCATTER';
             }
@@ -1589,13 +1876,14 @@
             if (result.landmarks && result.landmarks.length > 0) {
                 STATE.hand.detected = true;
                 const lm = result.landmarks[0];
-                drawHandSkeleton(lm);
+                const isHeart = detectTwoHandHeart(result.landmarks);
+                drawHandSkeleton(result.landmarks, isHeart || STATE.mode === 'HEART');
 
                 // Mirrored horizontal hand position so moving hand right rotates right
                 STATE.hand.x = (0.5 - lm[9].x) * 2;
                 STATE.hand.y = (lm[9].y - 0.5) * 2;
 
-                const rawGesture = classifyHandGesture(lm);
+                const rawGesture = isHeart ? 'HEART' : classifyHandGesture(lm);
                 gestureHistory.push(rawGesture);
                 if (gestureHistory.length > GESTURE_WINDOW) {
                     gestureHistory.shift();
@@ -1662,14 +1950,14 @@
                     handLandmarker = await HandLandmarker.createFromOptions(vision, {
                         baseOptions: { modelAssetPath: modelPath, delegate: 'GPU' },
                         runningMode: 'VIDEO',
-                        numHands: 1
+                        numHands: 2
                     });
                 } catch (gpuErr) {
                     console.warn('GPU delegate failed, falling back to CPU:', gpuErr);
                     handLandmarker = await HandLandmarker.createFromOptions(vision, {
                         baseOptions: { modelAssetPath: modelPath, delegate: 'CPU' },
                         runningMode: 'VIDEO',
-                        numHands: 1
+                        numHands: 2
                     });
                 }
                 const constraints = {
@@ -1751,16 +2039,19 @@
             const dt = Math.min(clock.getDelta(), 0.05);
             const elapsed = clock.elapsedTime;
 
-            // Smooth morph between tree (0) and galaxy scatter (1)
-            const targetScatter = (STATE.mode === 'TREE') ? 0.0 : 1.0;
+            // Smooth morph between tree, galaxy scatter, and 3D heart
+            const targetScatter = (STATE.mode === 'SCATTER' || STATE.mode === 'FOCUS') ? 1.0 : 0.0;
+            const targetHeart = (STATE.mode === 'HEART') ? 1.0 : 0.0;
             STATE.scatterProgress = THREE.MathUtils.lerp(STATE.scatterProgress, targetScatter, Math.min(1, 2.8 * dt));
+            STATE.heartProgress = THREE.MathUtils.lerp(STATE.heartProgress, targetHeart, Math.min(1, 2.8 * dt));
 
             if (sparkleUniforms) {
                 sparkleUniforms.uTime.value = elapsed;
                 sparkleUniforms.uScatter.value = STATE.scatterProgress;
+                sparkleUniforms.uHeart.value = STATE.heartProgress;
             }
 
-            // Smooth star topper scale (hidden when browsing photos)
+            // Smooth star topper scale (shown only in TREE mode)
             if (starGroup) {
                 const starTarget = (STATE.mode === 'TREE') ? 1.0 : 0.0;
                 const s = THREE.MathUtils.lerp(starGroup.scale.x, starTarget, Math.min(1, 4.5 * dt));
@@ -1778,11 +2069,14 @@
                 if (STATE.mode === 'TREE') {
                     STATE.rotation.y += 0.24 * dt;
                     STATE.rotation.x += (0 - STATE.rotation.x) * Math.min(1, 2.0 * dt);
+                } else if (STATE.mode === 'HEART') {
+                    STATE.rotation.y += 0.18 * dt;
+                    STATE.rotation.x += (0 - STATE.rotation.x) * Math.min(1, 2.0 * dt);
                 } else if (STATE.mode === 'SCATTER') {
                     STATE.rotation.y += 0.08 * dt;
                     STATE.rotation.x += (0 - STATE.rotation.x) * Math.min(1, 1.5 * dt);
                 } else {
-                    // Calm very slow drift while inspecting a photo
+                    // Calm very slow drift while inspecting an opened gift
                     STATE.rotation.y += 0.015 * dt;
                 }
             }

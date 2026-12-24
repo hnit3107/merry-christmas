@@ -682,13 +682,17 @@
 
         @media (max-width: 640px) {
             #ui-layer {
-                padding-top: 66px;
+                padding-top: 112px;
+            }
+            h1 {
+                font-size: 24px;
+                letter-spacing: 3px;
             }
             .vinyl-player {
-                top: 12px;
+                top: 10px;
                 left: 10px;
                 padding: 5px 10px 5px 6px;
-                max-width: 192px;
+                max-width: 175px;
                 gap: 7px;
             }
             .vinyl-disc {
@@ -702,44 +706,52 @@
                 font-size: 9px;
             }
             .controls-wrapper {
-                top: 114px;
-                right: 12px;
+                top: 10px;
+                right: 10px;
+                gap: 6px;
+            }
+            .btn-group {
+                gap: 6px;
             }
             .control-btn,
             #gift-progress {
-                min-width: 150px;
-                padding: 8px 12px;
-                font-size: 11px;
-            }
-            .hint-text {
-                max-width: 225px;
+                min-width: 128px;
+                padding: 6px 10px;
                 font-size: 10px;
             }
+            .hint-text {
+                display: none;
+            }
             #webcam-wrapper {
-                width: 128px;
-                bottom: 92px;
+                width: 96px;
+                bottom: 88px;
                 left: 10px;
             }
             .webcam-stage {
-                width: 128px;
-                height: 96px;
+                width: 96px;
+                height: 72px;
+            }
+            #gesture-badge {
+                font-size: 9px;
+                padding: 3px 5px;
             }
             #photo-indicator {
-                bottom: 88px;
-                font-size: 11px;
+                bottom: 80px;
+                font-size: 10.5px;
                 padding: 5px 12px;
             }
             #mode-bar {
-                gap: 8px;
+                bottom: 26px;
+                gap: 7px;
             }
             .mode-btn {
-                width: 44px;
-                height: 44px;
+                width: 42px;
+                height: 42px;
                 font-size: 18px;
             }
             .mode-btn.nav-btn {
-                width: 36px;
-                height: 36px;
+                width: 35px;
+                height: 35px;
                 font-size: 20px;
             }
         }
@@ -1212,23 +1224,27 @@
 
         function triggerGiftBurst(cx = window.innerWidth * 0.5, cy = window.innerHeight * 0.5, count = 55) {
             const palette = getActiveFxPalette();
-            for (let i = 0; i < count; i++) {
+            const isMobile = window.innerWidth < 768;
+            const fxScale = isMobile ? 0.58 : 1.0;
+            const sizeScale = isMobile ? 0.72 : 1.0;
+            const totalCount = Math.round(count * (isMobile ? 0.62 : 1.0));
+            for (let i = 0; i < totalCount; i++) {
                 const ang = Math.random() * Math.PI * 2;
-                const spd = 2.2 + Math.random() * 6.5;
+                const spd = (2.2 + Math.random() * 6.5) * fxScale;
                 const isRibbon = Math.random() < 0.45;
                 pushFxParticle({
                     kind: isRibbon ? 'ribbon' : 'spark',
                     x: cx,
                     y: cy,
                     vx: Math.cos(ang) * spd,
-                    vy: Math.sin(ang) * spd - 1.5,
+                    vy: Math.sin(ang) * spd - 1.5 * fxScale,
                     life: 1,
                     decay: 0.012 + Math.random() * 0.012,
-                    size: isRibbon ? (6 + Math.random() * 5) : (2.2 + Math.random() * 3.2),
+                    size: (isRibbon ? (6 + Math.random() * 5) : (2.2 + Math.random() * 3.2)) * sizeScale,
                     rot: Math.random() * Math.PI * 2,
                     vrot: (Math.random() - 0.5) * 0.24,
                     color: palette[Math.floor(Math.random() * palette.length)],
-                    gravity: isRibbon ? 0.09 : 0.055,
+                    gravity: (isRibbon ? 0.09 : 0.055) * fxScale,
                     drag: 0.975
                 });
             }
@@ -1237,9 +1253,13 @@
         function launchFirework(x, y, count = 46) {
             const palette = getActiveFxPalette();
             const baseColor = palette[Math.floor(Math.random() * palette.length)];
-            for (let i = 0; i < count; i++) {
-                const ang = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.14;
-                const spd = 1.6 + Math.random() * 4.8;
+            const isMobile = window.innerWidth < 768;
+            const fxScale = isMobile ? 0.58 : 1.0;
+            const sizeScale = isMobile ? 0.72 : 1.0;
+            const totalCount = Math.round(count * (isMobile ? 0.62 : 1.0));
+            for (let i = 0; i < totalCount; i++) {
+                const ang = (i / totalCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.14;
+                const spd = (1.6 + Math.random() * 4.8) * fxScale;
                 const color = Math.random() < 0.72 ? baseColor : palette[Math.floor(Math.random() * palette.length)];
                 pushFxParticle({
                     kind: 'spark',
@@ -1249,9 +1269,9 @@
                     vy: Math.sin(ang) * spd,
                     life: 1,
                     decay: 0.013 + Math.random() * 0.011,
-                    size: 2.0 + Math.random() * 2.8,
+                    size: (2.0 + Math.random() * 2.8) * sizeScale,
                     color,
-                    gravity: 0.065,
+                    gravity: 0.065 * fxScale,
                     drag: 0.965
                 });
             }
@@ -1443,6 +1463,7 @@
             createSparkleTree();
             createStarTopper();
             createSnow();
+            updateResponsiveCamera();
             mainGroup.add(photoMeshGroup);
             loadPredefinedImages();
             setupPostProcessing();
@@ -1459,6 +1480,27 @@
             animate();
         }
 
+        function updateResponsiveCamera() {
+            const w = window.innerWidth;
+            const h = Math.max(1, window.innerHeight);
+            const aspect = w / h;
+            if (camera) {
+                if (aspect >= 1.0) {
+                    camera.position.set(0, 2, CONFIG.camera.z);
+                } else {
+                    const z = Math.min(86, Math.max(54, 40 / aspect));
+                    camera.position.set(0, 1.5, z);
+                }
+            }
+            const mobileScale = (w < 768) ? 0.72 : 1.0;
+            if (sparkleUniforms && sparkleUniforms.uMobileScale) {
+                sparkleUniforms.uMobileScale.value = mobileScale;
+            }
+            if (snowSystem && snowSystem.material) {
+                snowSystem.material.size = (w < 768) ? 0.22 : 0.28;
+            }
+        }
+
         function initThree() {
             const container = document.getElementById('canvas-container');
             scene = new THREE.Scene();
@@ -1466,7 +1508,7 @@
             scene.fog = new THREE.FogExp2(CONFIG.colors.fog, 0.011);
 
             camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 1000);
-            camera.position.set(0, 2, CONFIG.camera.z);
+            updateResponsiveCamera();
 
             renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
             renderer.setSize(window.innerWidth, window.innerHeight);
@@ -1736,7 +1778,8 @@
                 uTime: { value: 0 },
                 uScatter: { value: 0 },
                 uHeart: { value: 0 },
-                uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) }
+                uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) },
+                uMobileScale: { value: window.innerWidth < 768 ? 0.72 : 1.0 }
             };
 
             const material = new THREE.ShaderMaterial({
@@ -1749,6 +1792,7 @@
                     uniform float uScatter;
                     uniform float uHeart;
                     uniform float uPixelRatio;
+                    uniform float uMobileScale;
 
                     attribute vec3 aScatterPos;
                     attribute vec3 aHeartPos;
@@ -1791,9 +1835,9 @@
 
                         vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
                         gl_PointSize = clamp(
-                            aSize * (0.7 + 0.55 * twinkle) * uPixelRatio * (210.0 / max(1.0, -mvPosition.z)),
+                            aSize * uMobileScale * (0.7 + 0.55 * twinkle) * uPixelRatio * (210.0 / max(1.0, -mvPosition.z)),
                             1.5,
-                            22.0
+                            22.0 * uMobileScale
                         );
                         gl_Position = projectionMatrix * mvPosition;
                     }
@@ -2242,9 +2286,14 @@
                 }
             }
 
-            const focusScale = Math.min(3.8, Math.max(2.3, (window.innerWidth / window.innerHeight) * 2.5));
+            const aspect = window.innerWidth / Math.max(1, window.innerHeight);
+            const focusScale = aspect >= 1.0
+                ? Math.min(3.8, Math.max(2.3, aspect * 2.5))
+                : Math.min(2.6, Math.max(1.85, aspect * 4.9));
+            const focusZ = aspect >= 1.0 ? 34 : (camera.position.z - 18);
+            const isNarrowPortrait = aspect < 0.75;
             _invMat.copy(mainGroup.matrixWorld).invert();
-            _tmpVecB.set(0, 1.5, 34).applyMatrix4(_invMat);
+            _tmpVecB.set(0, 1.5, focusZ).applyMatrix4(_invMat);
 
             for (let i = 0; i < photos.length; i++) {
                 const p = photos[i];
@@ -2256,7 +2305,9 @@
 
                 if (STATE.mode === 'SCATTER') {
                     targetPos = p.posRing;
-                    targetScale = isSelected ? 1.85 : 1.35;
+                    targetScale = isNarrowPortrait
+                        ? (isSelected ? 1.45 : 1.05)
+                        : (isSelected ? 1.85 : 1.35);
                     targetEmissive = isSelected ? 0.9 : 0.15;
                     lerpSpeed = 4.0;
                 } else if (STATE.mode === 'HEART') {
@@ -2631,6 +2682,7 @@
                 if (sparkleUniforms) {
                     sparkleUniforms.uPixelRatio.value = Math.min(window.devicePixelRatio, 2);
                 }
+                updateResponsiveCamera();
                 resizeFxCanvas();
             });
             camBtn.addEventListener('click', () => { initMediaPipe(); });

@@ -138,7 +138,7 @@
         }
 
         .control-btn {
-            background: rgba(10, 14, 22, 0.62);
+            background: rgba(8, 13, 24, 0.84);
             border: 1px solid rgba(212, 175, 55, 0.45);
             color: #f3d57a;
             padding: 10px 18px;
@@ -152,8 +152,6 @@
             align-items: center;
             justify-content: center;
             gap: 6px;
-            backdrop-filter: blur(8px);
-            -webkit-backdrop-filter: blur(8px);
             min-width: 176px;
             border-radius: 7px;
             box-sizing: border-box;
@@ -191,7 +189,7 @@
             transform: translateX(-50%);
             z-index: 21;
             pointer-events: none;
-            background: rgba(6, 12, 22, 0.76);
+            background: rgba(8, 13, 24, 0.84);
             border: 1px solid rgba(212, 175, 55, 0.45);
             color: #fceea7;
             padding: 6px 16px;
@@ -199,8 +197,6 @@
             font-size: 12px;
             font-weight: 400;
             letter-spacing: 0.3px;
-            backdrop-filter: blur(8px);
-            -webkit-backdrop-filter: blur(8px);
             white-space: nowrap;
             box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
             opacity: 0;
@@ -229,7 +225,7 @@
             width: 48px;
             height: 48px;
             border-radius: 50%;
-            background: rgba(5, 10, 18, 0.68);
+            background: rgba(7, 12, 22, 0.84);
             border: 1px solid rgba(212, 175, 55, 0.7);
             color: #f3d57a;
             font-size: 20px;
@@ -238,8 +234,6 @@
             justify-content: center;
             cursor: pointer;
             transition: all 0.25s ease;
-            backdrop-filter: blur(6px);
-            -webkit-backdrop-filter: blur(6px);
             padding: 0;
             font-family: 'Be Vietnam Pro', sans-serif;
             line-height: 1;
@@ -418,13 +412,11 @@
             align-items: center;
             gap: 10px;
             padding: 7px 14px 7px 8px;
-            background: rgba(8, 12, 22, 0.72);
+            background: rgba(8, 13, 24, 0.86);
             border: 1px solid rgba(212, 175, 55, 0.48);
             border-radius: 999px;
             color: #fceea7;
             cursor: pointer;
-            backdrop-filter: blur(10px);
-            -webkit-backdrop-filter: blur(10px);
             box-shadow: 0 6px 22px rgba(0, 0, 0, 0.45);
             transition: all 0.3s ease;
             font-family: 'Be Vietnam Pro', sans-serif;
@@ -523,7 +515,7 @@
             font-size: 11px;
             padding: 8px 14px;
             border-color: rgba(212, 175, 55, 0.35);
-            background: rgba(10, 14, 22, 0.56);
+            background: rgba(10, 14, 22, 0.78);
             cursor: default;
         }
 
@@ -555,9 +547,7 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            background: rgba(3, 7, 15, 0.72);
-            backdrop-filter: blur(8px);
-            -webkit-backdrop-filter: blur(8px);
+            background: rgba(3, 7, 15, 0.82);
             opacity: 1;
             transition: opacity 0.45s ease;
         }
@@ -682,14 +672,6 @@
         }
 
         @media (max-width: 640px) {
-            .control-btn,
-            .mode-btn,
-            #photo-indicator,
-            .vinyl-player {
-                backdrop-filter: none;
-                -webkit-backdrop-filter: none;
-                background: rgba(8, 12, 22, 0.86);
-            }
             #ui-layer {
                 padding-top: 112px;
             }
@@ -1043,23 +1025,20 @@
 
     <script type="module">
         import * as THREE from 'three';
-        import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-        import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-        import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-        import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
         import { FilesetResolver, HandLandmarker } from '@mediapipe/tasks-vision';
 
         const IS_COARSE_MOBILE = (window.innerWidth < 768) || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
         let viewW = window.innerWidth;
         let viewH = Math.max(1, window.innerHeight);
         let viewAspect = viewW / viewH;
-        let currentDpr = Math.min(window.devicePixelRatio || 1, IS_COARSE_MOBILE ? 1.5 : 1.75);
+        let dprCap = IS_COARSE_MOBILE ? 1.25 : 1.5;
+        let currentDpr = Math.min(window.devicePixelRatio || 1, dprCap);
 
         function syncViewportMetrics() {
             viewW = window.innerWidth;
             viewH = Math.max(1, window.innerHeight);
             viewAspect = viewW / viewH;
-            currentDpr = Math.min(window.devicePixelRatio || 1, IS_COARSE_MOBILE ? 1.5 : 1.75);
+            currentDpr = Math.min(window.devicePixelRatio || 1, dprCap);
         }
 
         function damp(current, target, lambda, dt) {
@@ -1077,10 +1056,10 @@
                 champagneGold: 0xffd97d
             },
             particles: {
-                bodyCount: IS_COARSE_MOBILE ? 3800 : 6200,
-                garlandCount: IS_COARSE_MOBILE ? 800 : 1200,
-                ambientCount: IS_COARSE_MOBILE ? 250 : 400,
-                snowCount: IS_COARSE_MOBILE ? 420 : 900,
+                bodyCount: IS_COARSE_MOBILE ? 2800 : 4400,
+                garlandCount: IS_COARSE_MOBILE ? 600 : 900,
+                ambientCount: IS_COARSE_MOBILE ? 200 : 300,
+                snowCount: IS_COARSE_MOBILE ? 320 : 550,
                 treeHeight: 24,
                 treeRadius: 8.4
             },
@@ -1171,13 +1150,12 @@
             themeIndex: 0
         };
 
-        let scene, camera, renderer, composer, bloomPass;
+        let scene, camera, renderer;
         let mainGroup, photoMeshGroup = new THREE.Group(), starGroup, starMat;
         let sparkleTreeSystem, sparkleUniforms;
         let particleBuckets = null, particleSeeds = null;
         let snowSystem, snowUniforms;
         let photos = [];
-        let clock = new THREE.Clock();
         let handLandmarker, video;
         let raycaster = new THREE.Raycaster();
         let mouse = new THREE.Vector2();
@@ -1202,12 +1180,17 @@
         let lastStableGesture = null;
         let lastNextPhotoTime = 0;
 
-        // AI throttling, animation lifecycle & DOM write caches
+        // VSync timing, auto-DPR safety guard, deferred AI & DOM write caches
         let isPageHidden = false;
         let rafId = 0;
+        let lastFrameTime = 0;
+        let elapsedTime = 0;
+        let slowFrameAccum = 0;
+        let autoScaledDown = false;
         let lastVideoTime = -1;
         let lastInferTime = 0;
-        const AI_INTERVAL_MS = IS_COARSE_MOBILE ? 55 : 42;
+        let aiScheduled = false;
+        let adaptiveAiInterval = IS_COARSE_MOBILE ? 66 : 50;
         let lastBadgeText = '';
         let lastDebugText = '';
         let skeletonDrawn = false;
@@ -1516,7 +1499,6 @@
 
         function init() {
             initThree();
-            setupEnvironment();
             setupLights();
             createSparkleTree();
             createStarTopper();
@@ -1524,12 +1506,12 @@
             updateResponsiveCamera();
             mainGroup.add(photoMeshGroup);
             loadPredefinedMedia();
-            setupPostProcessing();
             setupEvents();
             setupTouchAndClick();
             resizeFxCanvas();
             updateModeButtonsUI();
             updateGiftProgressUI();
+            renderer.compile(scene, camera);
 
             const loader = document.getElementById('loader');
             loader.style.opacity = 0;
@@ -1565,64 +1547,27 @@
             camera = new THREE.PerspectiveCamera(42, viewAspect, 0.1, 1000);
             updateResponsiveCamera();
 
-            renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false, stencil: false, powerPreference: 'high-performance' });
+            renderer = new THREE.WebGLRenderer({ antialias: !IS_COARSE_MOBILE, alpha: false, stencil: false, powerPreference: 'high-performance' });
             renderer.setSize(viewW, viewH);
             renderer.setPixelRatio(currentDpr);
-            renderer.toneMapping = THREE.ReinhardToneMapping;
-            renderer.toneMappingExposure = 1.6;
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.2;
             container.appendChild(renderer.domElement);
 
             mainGroup = new THREE.Group();
             scene.add(mainGroup);
         }
 
-        function setupEnvironment() {
-            const pmremGenerator = new THREE.PMREMGenerator(renderer);
-            const envScene = new RoomEnvironment();
-            scene.environment = pmremGenerator.fromScene(envScene, 0.04).texture;
-            envScene.dispose();
-            pmremGenerator.dispose();
-        }
-
         function setupLights() {
-            const ambient = new THREE.AmbientLight(0xffffff, 0.55);
-            scene.add(ambient);
+            scene.add(new THREE.AmbientLight(0xffffff, 0.8));
 
-            const innerLight = new THREE.PointLight(0xffbb44, 1.4, 24);
-            innerLight.position.set(0, 2, 0);
-            mainGroup.add(innerLight);
+            const keyLight = new THREE.DirectionalLight(0xffe6b3, 1.85);
+            keyLight.position.set(18, 28, 32);
+            scene.add(keyLight);
 
-            const spotGold = new THREE.SpotLight(0xffcc66, 950);
-            spotGold.position.set(30, 40, 40);
-            spotGold.angle = 0.55;
-            spotGold.penumbra = 0.5;
-            scene.add(spotGold);
-
-            const spotBlue = new THREE.SpotLight(0x6688ff, 550);
-            spotBlue.position.set(-30, 20, -30);
-            scene.add(spotBlue);
-
-            const fill = new THREE.DirectionalLight(0xffeebb, 0.65);
-            fill.position.set(0, 0, 50);
-            scene.add(fill);
-        }
-
-        function setupPostProcessing() {
-            const renderScene = new RenderPass(scene, camera);
-            const bloomW = Math.max(1, Math.floor(viewW * currentDpr * 0.5));
-            const bloomH = Math.max(1, Math.floor(viewH * currentDpr * 0.5));
-            bloomPass = new UnrealBloomPass(
-                new THREE.Vector2(bloomW, bloomH),
-                0.38,
-                0.4,
-                0.78
-            );
-            composer = new EffectComposer(renderer);
-            composer.setPixelRatio(currentDpr);
-            composer.setSize(viewW, viewH);
-            composer.addPass(renderScene);
-            composer.addPass(bloomPass);
-            bloomPass.setSize(bloomW, bloomH);
+            const rimLight = new THREE.DirectionalLight(0x88b4ff, 0.55);
+            rimLight.position.set(-22, 12, -24);
+            scene.add(rimLight);
         }
 
         function createSparkleTree() {
@@ -1900,7 +1845,7 @@
                         gl_PointSize = clamp(
                             aSize * uMobileScale * (0.7 + 0.55 * twinkle) * uPixelRatio * (210.0 / max(1.0, -mvPosition.z)),
                             1.5,
-                            22.0 * uMobileScale
+                            15.5 * uMobileScale
                         );
                         gl_Position = projectionMatrix * mvPosition;
                     }
@@ -1914,11 +1859,13 @@
                         float d2 = dot(uv, uv);
                         if (d2 > 0.25) discard;
 
-                        float core = exp(-d2 * 32.0);
-                        float halo = exp(-d2 * 8.0) * 0.32;
+                        float t = 1.0 - d2 * 4.0;
+                        float t2 = t * t;
+                        float core = t2 * t2 * t2;
+                        float halo = t2 * 0.46;
                         float intensity = (core + halo) * vAlpha;
 
-                        gl_FragColor = vec4(vColor * (0.95 + core * 0.35), clamp(intensity, 0.0, 1.0));
+                        gl_FragColor = vec4(vColor * (1.05 + core * 0.42), clamp(intensity, 0.0, 1.0));
                     }
                 `
             });
@@ -1952,12 +1899,12 @@
             });
             starGeo.center();
 
-            starMat = new THREE.MeshStandardMaterial({
-                color: 0xf5cc6c,
+            starMat = new THREE.MeshPhongMaterial({
+                color: 0xf7d274,
                 emissive: 0xd98a18,
-                emissiveIntensity: 0.45,
-                metalness: 0.75,
-                roughness: 0.25
+                emissiveIntensity: 0.65,
+                specular: 0xfff8dc,
+                shininess: 90
             });
             const starMesh = new THREE.Mesh(starGeo, starMat);
             starMesh.scale.setScalar(0.7);
@@ -1984,7 +1931,7 @@
                 depthWrite: false
             });
             const glowSprite = new THREE.Sprite(glowMat);
-            glowSprite.scale.set(2.8, 2.8, 1);
+            glowSprite.scale.set(3.4, 3.4, 1);
             starGroup.add(glowSprite);
 
             mainGroup.add(starGroup);
@@ -2043,7 +1990,8 @@
                         vec2 uv = gl_PointCoord - 0.5;
                         float d2 = dot(uv, uv);
                         if (d2 > 0.25) discard;
-                        float glow = exp(-d2 * 14.0) * vAlpha;
+                        float t = 1.0 - d2 * 4.0;
+                        float glow = t * t * t * vAlpha;
                         gl_FragColor = vec4(1.0, 1.0, 1.0, glow);
                     }
                 `
@@ -2229,12 +2177,12 @@
             }
 
             const frameGeo = new THREE.BoxGeometry(width + 0.16, height + 0.16, 0.06);
-            const frameMat = new THREE.MeshStandardMaterial({
+            const frameMat = new THREE.MeshPhongMaterial({
                 color: CONFIG.colors.champagneGold,
-                metalness: 0.92,
-                roughness: 0.16,
+                specular: 0xfff4cc,
+                shininess: 85,
                 emissive: new THREE.Color(0xffbb44),
-                emissiveIntensity: 0.15
+                emissiveIntensity: 0.22
             });
             const frame = new THREE.Mesh(frameGeo, frameMat);
 
@@ -2328,7 +2276,7 @@
             if (!photo || !photo.videoEl || photo.videoLoaded) return;
             photo.videoLoaded = true;
             photo.videoEl.preload = 'auto';
-            if (photo.videoEl.readyState < 2) {
+            if (photo.videoEl.readyState === 0 && photo.videoEl.networkState === 0) {
                 photo.videoEl.load();
             }
         }
@@ -2381,8 +2329,10 @@
         function updatePhotos(dt) {
             if (!photos.length) return;
 
-            // Update mainGroup matrix before world-space targeting & selection
-            mainGroup.updateMatrixWorld(true);
+            // Update mainGroup matrix only when needed for world-space targeting & selection
+            if (STATE.mode === 'SCATTER' || STATE.mode === 'FOCUS') {
+                mainGroup.updateMatrixWorld(true);
+            }
 
             // In SCATTER mode, auto-select whichever photo is closest to camera
             if (STATE.mode === 'SCATTER') {
@@ -2771,20 +2721,26 @@
                     handLandmarker = await HandLandmarker.createFromOptions(vision, {
                         baseOptions: { modelAssetPath: modelPath, delegate: 'GPU' },
                         runningMode: 'VIDEO',
-                        numHands: 2
+                        numHands: 2,
+                        minHandDetectionConfidence: 0.5,
+                        minHandPresenceConfidence: 0.5,
+                        minTrackingConfidence: 0.5
                     });
                 } catch (gpuErr) {
                     console.warn('GPU delegate failed, falling back to CPU:', gpuErr);
                     handLandmarker = await HandLandmarker.createFromOptions(vision, {
                         baseOptions: { modelAssetPath: modelPath, delegate: 'CPU' },
                         runningMode: 'VIDEO',
-                        numHands: 2
+                        numHands: 2,
+                        minHandDetectionConfidence: 0.5,
+                        minHandPresenceConfidence: 0.5,
+                        minTrackingConfidence: 0.5
                     });
                 }
                 const constraints = {
                     video: IS_COARSE_MOBILE
-                        ? { facingMode: 'user', width: { ideal: 320 }, height: { ideal: 240 }, frameRate: { ideal: 20, max: 24 } }
-                        : { facingMode: 'user', width: { ideal: 480 }, height: { ideal: 360 }, frameRate: { ideal: 24, max: 30 } }
+                        ? { facingMode: 'user', width: { ideal: 256 }, height: { ideal: 192 }, frameRate: { ideal: 18, max: 24 } }
+                        : { facingMode: 'user', width: { ideal: 320 }, height: { ideal: 240 }, frameRate: { ideal: 24, max: 30 } }
                 };
                 const stream = await navigator.mediaDevices.getUserMedia(constraints);
                 video.srcObject = stream;
@@ -2812,14 +2768,23 @@
             }
         }
 
-        function tickWebcam(now) {
-            if (!isCameraRunning || !handLandmarker || !video || video.readyState < 2) return;
-            if (now - lastInferTime < AI_INTERVAL_MS) return;
+        function scheduleWebcamTick(now) {
+            if (aiScheduled || !isCameraRunning || !handLandmarker || !video || video.readyState < 2) return;
+            if (now - lastInferTime < adaptiveAiInterval) return;
             if (video.currentTime === lastVideoTime) return;
-            lastInferTime = now;
-            lastVideoTime = video.currentTime;
-            const result = handLandmarker.detectForVideo(video, now);
-            processGestures(result);
+            aiScheduled = true;
+            setTimeout(() => {
+                aiScheduled = false;
+                if (isPageHidden || !isCameraRunning || !handLandmarker || !video || video.readyState < 2) return;
+                const t0 = performance.now();
+                lastInferTime = t0;
+                lastVideoTime = video.currentTime;
+                const result = handLandmarker.detectForVideo(video, t0);
+                const inferMs = performance.now() - t0;
+                const base = IS_COARSE_MOBILE ? 66 : 50;
+                adaptiveAiInterval = Math.max(base, Math.min(180, inferMs * 2.8));
+                processGestures(result);
+            }, 0);
         }
 
         function setupEvents() {
@@ -2831,14 +2796,6 @@
                 camera.updateProjectionMatrix();
                 renderer.setPixelRatio(currentDpr);
                 renderer.setSize(viewW, viewH);
-                composer.setPixelRatio(currentDpr);
-                composer.setSize(viewW, viewH);
-                if (bloomPass) {
-                    bloomPass.setSize(
-                        Math.max(1, Math.floor(viewW * currentDpr * 0.5)),
-                        Math.max(1, Math.floor(viewH * currentDpr * 0.5))
-                    );
-                }
                 if (sparkleUniforms) sparkleUniforms.uPixelRatio.value = currentDpr;
                 if (snowUniforms) snowUniforms.uPixelRatio.value = currentDpr;
                 updateResponsiveCamera();
@@ -2861,7 +2818,7 @@
                         if (p.videoEl && !p.videoEl.paused) p.videoEl.pause();
                     }
                 } else {
-                    clock.getDelta();
+                    lastFrameTime = 0;
                     if (!rafId) rafId = requestAnimationFrame(animate);
                 }
             });
@@ -2914,10 +2871,28 @@
                 return;
             }
             rafId = requestAnimationFrame(animate);
-            const dt = Math.min(clock.getDelta(), 0.05);
-            const elapsed = clock.elapsedTime;
+            const rawDt = lastFrameTime ? (now - lastFrameTime) * 0.001 : (1 / 60);
+            lastFrameTime = now;
+            const dt = Math.max(0.001, Math.min(rawDt, 0.033));
+            elapsedTime += dt;
 
-            tickWebcam(now);
+            // Auto-DPR safety net for weaker GPUs
+            if (!autoScaledDown && currentDpr > 1.0) {
+                if (rawDt > 0.025 && rawDt < 0.25) {
+                    slowFrameAccum += rawDt;
+                    if (slowFrameAccum > 1.8) {
+                        autoScaledDown = true;
+                        dprCap = 1.0;
+                        syncViewportMetrics();
+                        renderer.setPixelRatio(currentDpr);
+                        renderer.setSize(viewW, viewH);
+                        if (sparkleUniforms) sparkleUniforms.uPixelRatio.value = currentDpr;
+                        if (snowUniforms) snowUniforms.uPixelRatio.value = currentDpr;
+                    }
+                } else {
+                    slowFrameAccum = Math.max(0, slowFrameAccum - rawDt * 0.5);
+                }
+            }
 
             // Trigger fireworks burst when scattering from tree or heart
             if (STATE.mode !== prevMode) {
@@ -2934,12 +2909,12 @@
             STATE.heartProgress = damp(STATE.heartProgress, targetHeart, 2.8, dt);
 
             if (sparkleUniforms) {
-                sparkleUniforms.uTime.value = elapsed;
+                sparkleUniforms.uTime.value = elapsedTime;
                 sparkleUniforms.uScatter.value = STATE.scatterProgress;
                 sparkleUniforms.uHeart.value = STATE.heartProgress;
             }
             if (snowUniforms) {
-                snowUniforms.uTime.value = elapsed;
+                snowUniforms.uTime.value = elapsedTime;
             }
 
             // Smooth star topper scale (shown only in TREE mode)
@@ -2976,8 +2951,9 @@
             mainGroup.rotation.x = STATE.rotation.x;
 
             updatePhotos(dt);
-            composer.render();
+            renderer.render(scene, camera);
             updateFxCanvas(dt);
+            scheduleWebcamTick(now);
         }
 
         init();

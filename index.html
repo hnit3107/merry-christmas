@@ -789,7 +789,7 @@
             </div>
             <div class="hint-text">
                 ✊ Nắm tay: Cây thông · 🫶 2 tay tim: Trái tim 3D<br>
-                🖐️ Xòe tay: Bung &amp; xoay chọn quà · ☝️ 1 ngón: Mở quà<br>
+                🖐️ Xòe tay: Bung &amp; xoay chọn quà · 👌 Chụm 2 ngón: Mở quà<br>
                 ✌️ 2 ngón: Mở quà tiếp · Nhấn 'H' ẩn giao diện
             </div>
         </div>
@@ -801,7 +801,7 @@
             <button type="button" class="mode-btn" id="btn-heart" onclick="setMode('HEART')" title="Chế độ Trái tim (Ghép 2 tay thành tim)">❤️</button>
             <button type="button" class="mode-btn" id="btn-scatter" onclick="setMode('SCATTER')" title="Chế độ Bung tỏa &amp; chọn quà (Xòe tay)">✨</button>
             <button type="button" class="mode-btn nav-btn" id="btn-prev" onclick="stepPhoto(-1)" title="Mở quà trước">‹</button>
-            <button type="button" class="mode-btn" id="btn-focus" onclick="setMode('FOCUS_CURRENT')" title="Mở quà đang chọn (1 ngón / Chụm)">🔍</button>
+            <button type="button" class="mode-btn" id="btn-focus" onclick="setMode('FOCUS_CURRENT')" title="Mở quà đang chọn (Chụm 2 ngón)">🔍</button>
             <button type="button" class="mode-btn nav-btn" id="btn-next" onclick="stepPhoto(1)" title="Mở quà tiếp theo (2 ngón)">›</button>
         </div>
     </div>
@@ -1117,7 +1117,7 @@
             TREE: '✊ Nắm tay — Cây thông',
             HEART: '🫶 Hai tay trái tim — Trái tim 3D',
             SCATTER: '🖐️ Xòe tay — Bung & xoay chọn quà',
-            FOCUS: '☝️ 1 ngón / 👌 Chụm — Mở quà',
+            FOCUS: '👌 Chụm 2 ngón — Mở quà',
             NEXT_PHOTO: '✌️ 2 ngón — Mở quà tiếp theo'
         };
 
@@ -1410,7 +1410,7 @@
             const num = idx + 1;
             const total = photos.length;
             if (STATE.mode === 'SCATTER') {
-                photoIndicator.innerText = `🎁 Quà ${num} / ${total} — Giơ ☝️ hoặc bấm để mở`;
+                photoIndicator.innerText = `🎁 Quà ${num} / ${total} — Chụm 2 ngón hoặc bấm để mở`;
             } else {
                 photoIndicator.innerText = `✨ Đang mở Quà ${num} / ${total} — Giơ ✌️ mở quà tiếp`;
             }
@@ -2469,15 +2469,14 @@
             ) / 4;
             const pinchRatio = Math.hypot(lm[4].x - lm[8].x, lm[4].y - lm[8].y) / handSize;
 
-            // 1. Fist -> TREE (all 4 fingers clearly curled)
-            if (extendedCount === 0 && (avgTipDist / handSize) < 1.35) {
-                return 'TREE';
+            // 1. 2-Finger Pinch (thumb + index touching) -> FOCUS (open selected gift)
+            if (pinchRatio < 0.48 && (middleUp || ringUp || pinkyUp || (distToWrist(lm[8]) / handSize) > 1.28)) {
+                return 'FOCUS';
             }
 
-            // 2. 1 Finger (Point) or Pinch/OK -> FOCUS (open selected gift)
-            if ((indexUp && !middleUp && !ringUp && !pinkyUp) ||
-                (pinchRatio < 0.52 && (middleUp || ringUp || pinkyUp))) {
-                return 'FOCUS';
+            // 2. Fist -> TREE (all 4 fingers clearly curled into palm)
+            if (extendedCount === 0 && (avgTipDist / handSize) < 1.32) {
+                return 'TREE';
             }
 
             // 3. 2 Fingers (Peace) -> NEXT_PHOTO
